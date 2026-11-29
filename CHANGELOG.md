@@ -3,6 +3,14 @@
 What changed in each release, newest first. The README has the details and
 the measurements.
 
+## 2026.11.28
+
+**Fixed**
+
+- The Canticle of Anna (Wednesday Lauds) is headed *1 Reg 2:1-10* (*1 Sam
+  2:1-10* in English) instead of *3 Reg 2:1-16*, and its lines carry their
+  true verse numbers, in Latin and English alike.
+
 ## 2026.11.18
 
 **New in the Breviary Builder**

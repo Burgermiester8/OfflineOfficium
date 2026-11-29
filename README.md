@@ -2626,6 +2626,19 @@ beside them, each because the Coverdale verse above it holds its words too.
 4:22, and a line of Jeremias 7:3 numbered 4:3, both printed so; and the
 half of Jeremias 7:2 that the canticle leaves out.
 
+**The Canticle of Anna** (Psalm223: Wednesday's Lauds, the second Lauds in
+the Roman Psalter; in the monastic one also among the canticles of the third
+Nocturn) was headed *3 Reg 2:1-16* in the Latin
+and *1 Sam 2:1-16* in the English, and the book printed both. It is 1 Reg
+2:1-10, the first book of Kings (the Hebrew's 1 Samuel), not the third; and
+its sixteen lines were numbered 2:1 to 2:16 in turn as if each were a verse.
+Both are corrected in `data-fixes.txt`: the heading gives *1 Reg 2:1-10*
+(*1 Sam 2:1-10*), and each line has the number of its verse in the Vulgate,
+a verse of two or three lines repeating it as the psalms do (2:1, 2:1, 2:2,
+2:3, 2:3 …), Latin and English alike. The other languages of the data have
+the same *2:1-16* (the German and the Bea Latin *3 Reg* too); the Danish,
+the Hebrew and the Vietnamese already have *2:1-10*.
+
 ### Checked, November 2026
 
 Every book below was made with all of the above, its references and notes

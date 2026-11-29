@@ -10072,3 +10072,49 @@ source: the canticle's title, "Jer 7:2-7", and the Latin file, whose 7:2 is the 
 7:6 If you oppress not the stranger, the fatherless, and the widow,
 7:6 and shed not innocent blood in this place, and walk not after strange gods to your own hurt,
 7:7 I will dwell with you in this place: in the land, which I gave to your fathers from the beginning and for evermore.
+
+== Latin/Psalterium/Psalmorum/Psalm223.txt [*]
+replaces: 6a314ba9a658
+why: the Canticle of Anna was headed "3 Reg 2:1-16" for 1 Reg 2:1-10 (the third book of Kings for the first), and its sixteen lines numbered 2:1 to 2:16 in turn as if each were a verse; each now has the number of its verse, a verse of two or three lines repeating it as the psalms do (2:1, 2:1, 2:2, 2:3, 2:3 ...), and the book printed it so
+source: the Vulgate, 1 Regum 2:1-10 (the Douay's 1 Kings, the Hebrew's 1 Samuel): its verses against the canticle's lines, 1 Exsultavit ... salutari tuo; 2 Non est sanctus; 3 Nolite multiplicare ... cogitationes; 4 Arcus fortium; 5 Repleti prius ... infirmata est; 6 Dominus mortificat; 7 Dominus pauperem; 8 Suscitat ... orbem; 9 Pedes sanctorum; 10 Dominum formidabunt ... Christi sui
+---
+(Canticum Annæ * 1 Reg 2:1-10)
+2:1 Exsultávit cor meum in Dómino, * et exaltátum est cornu meum in Deo meo.
+2:1 Dilatátum est os meum super inimícos meos: * quia lætáta sum in salutári tuo.
+2:2 Non est sanctus, ut est Dóminus: neque enim est álius extra te, * et non est fortis sicut Deus noster.
+2:3 Nolíte multiplicáre loqui sublímia, * gloriántes:
+2:3 Recédant vétera de ore vestro: quia Deus scientiárum, Dóminus est, * et ipsi præparántur cogitatiónes.
+2:4 Arcus fórtium superátus est, * et infírmi accíncti sunt róbore.
+2:5 Repléti prius, pro pánibus se locavérunt: * et famélici saturáti sunt.
+2:5 Donec stérilis péperit plúrimos: * et quæ multos habébat fílios, infirmáta est.
+2:6 Dóminus mortíficat et vivíficat, * dedúcit ad ínferos et redúcit.
+2:7 Dóminus páuperem facit et ditat, * humíliat et súblevat.
+2:8 Súscitat de púlvere egénum, * et de stércore élevat páuperem:
+2:8 Ut sédeat cum princípibus, * et sólium glóriæ téneat.
+2:8 Dómini enim sunt cárdines terræ, * et pósuit super eos orbem.
+2:9 Pedes sanctórum suórum servábit, et ímpii in ténebris conticéscent: * quia non in fortitúdine sua roborábitur vir.
+2:10 Dóminum formidábunt adversárii ejus: * et super ipsos in cælis tonábit:
+2:10 Dóminus judicábit fines terræ, et dabit impérium regi suo, * et sublimábit cornu Christi sui.
+
+== English/Psalterium/Psalmorum/Psalm223.txt [*]
+replaces: dd423567c9b1
+why: the Canticle of Anna was headed "1 Sam 2:1-16" for 1 Sam 2:1-10, and its sixteen lines numbered 2:1 to 2:16 in turn as if each were a verse; each now has the number of its verse, as in the Latin (fixed with it), and the book printed it so
+source: the Vulgate, 1 Regum 2:1-10 (the Douay's 1 Kings, the Hebrew's 1 Samuel): its verses against the canticle's lines, 1 Exsultavit ... salutari tuo; 2 Non est sanctus; 3 Nolite multiplicare ... cogitationes; 4 Arcus fortium; 5 Repleti prius ... infirmata est; 6 Dominus mortificat; 7 Dominus pauperem; 8 Suscitat ... orbem; 9 Pedes sanctorum; 10 Dominum formidabunt ... Christi sui
+---
+(Canticle of_Anna * 1 Sam 2:1-10)
+2:1 My heart hath rejoiced in the Lord, * and my horn is exalted in my God:
+2:1 My mouth is enlarged over my enemies: * because I have joyed in thy salvation.
+2:2 There is none holy as the Lord is: for there is no other beside thee, * and there is none strong like our God.
+2:3 Do not multiply to speak lofty things, * boasting:
+2:3 Let old matters depart from your mouth: for the Lord is a God of all knowledge, * and to him are thoughts prepared.
+2:4 The bow of the mighty is overcome, * and the weak are girt with strength.
+2:5 They that were full before have hired out themselves for bread: * and the hungry are filled,
+2:5 So that the barren hath borne many: * and she that had many children is weakened.
+2:6 The Lord killeth and maketh alive, * he bringeth down to hell and bringeth back again.
+2:7 The Lord maketh poor and maketh rich, * he humbleth and he exalteth.
+2:8 He raiseth up the needy from the dust, * and lifteth up the poor from the dunghill:
+2:8 That he may sit with princes, * and hold the throne of glory.
+2:8 For the poles of the earth are the Lord’s, * and upon them he hath set the world.
+2:9 He will keep the feet of his saints, and the wicked shall be silent in darkness, * because no man shall prevail by his own strength.
+2:10 The adversaries of the Lord shall fear him: * and upon them shall he thunder in the heavens.
+2:10 The Lord shall judge the ends of the earth, and he shall give empire to his king, * and shall exalt the horn of his Christ.
