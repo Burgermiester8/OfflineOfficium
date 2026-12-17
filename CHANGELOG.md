@@ -18,7 +18,7 @@ the measurements.
 
 **Fixed**
 
-- The page estimate counts the time to read the ferias' commemorations.
+- The time estimate counts the reading of the ferias' commemorations.
 
 ## 2026.11.28
 
