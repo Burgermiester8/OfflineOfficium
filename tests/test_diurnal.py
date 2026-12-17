@@ -8,6 +8,7 @@ The engine's text (gather_text, about a minute a book) is kept between runs
 in the temporary folder, renewed when engine_dump.pl or the corrections to
 the data change; gather() itself, the code under test, runs every time.
 """
+import copy
 import hashlib
 import os
 import pickle
@@ -203,6 +204,34 @@ class Table(unittest.TestCase):
         offs = gathered("Monastic - 1963", "Latin", "English-Coverdale", ["sancti"])
         dobreviary.doferiae.prune(offs)
         self.assertEqual(note_refs(offs), [])
+
+
+class Books(unittest.TestCase):
+    """The final review's findings: the Matins book, and a volume."""
+
+    def test_table_in_the_diurnal_only(self):
+        # Its antiphons are of Lauds and Vespers, and the notes that give its
+        # pages are in the Diurnal: the Matins book has nothing to look up there.
+        def keys(book):
+            return {o.key for o in dobreviary.book_offices(MON, book)}
+        self.assertIn("feriae-tabula", keys("diurnal"))
+        self.assertNotIn("feriae-tabula", keys("matins"))
+
+    def test_a_volume_gives_no_page_it_does_not_print(self):
+        # A volume of Advent to Lent (with the Saints and the Psalter): the
+        # Ember list names Pentecost's and September's without a page.
+        season = [o for o in MON if o.part.key == "tempora"]
+        cut = next(i for i, o in enumerate(season) if "Pasc" in (o.file or ""))
+        later = {id(o) for o in season[cut:]}
+        vol = copy.deepcopy([o for o in MON if id(o) not in later])
+        dobreviary.doferiae.prune(vol)
+        here = {dobreviary.office_label(o) for o in vol} | {
+            m for o in vol for h in o.hours for s in h.sections for c in s.columns for l in c
+            for m in (getattr(l, "marks", None) or ())}
+        dangling = [l.ref[0] for o in vol for h in o.hours for s in h.sections
+                    if getattr(s, "as_it_is", False) for c in s.columns for l in c
+                    if getattr(l, "ref", None) and l.ref[0] not in here]
+        self.assertEqual(dangling, [])
 
 
 class EnglishFirst(unittest.TestCase):  # Review Focus 5

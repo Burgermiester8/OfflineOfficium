@@ -347,7 +347,8 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
         if not table_hours or table_hours[-1].heading != (s_en if english[0] else s_la):
             heading = s_en if english[0] else s_la
             hour = dooffice.Hour(key=s_en if english[1] else s_la, heading=heading)
-            hour.group = "O"  # in both books: the Diurnal's Lauds and Vespers, the Matins book's lesson
+            hour.group = "X"  # the Diurnal's (book_offices), with the notes that give its pages:
+            # its texts are of Lauds and Vespers
             table_hours.append(hour)
         table_hours[-1].sections.append(section)
     if table_hours and season:
@@ -419,21 +420,26 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
 
 
 def prune(offices):
-    """In a book or a volume, the feasts' notes give a page only where the
-    feria's commemoration is printed in it: a volume is finished and set on
-    its own, its references to its own pages, and a page in another volume is
-    never known (the week is named still, without one)."""
+    """In a book or a volume, a list that gives pages gives them only for what
+    it prints: a volume is finished and set on its own, its references to its
+    own pages, and a page in another volume is never known. So a feast's note
+    names the week of the ferias' table without a page where the table is in
+    another volume, the Ember list (doember) an Ember Wednesday, the table a
+    feria's lesson, a day of the Psalter "ut per hebdomadam" its Terce (every
+    line kept, its page left out, never an empty "pag.")."""
     here = {m for o in offices for h in o.hours for s in h.sections for c in s.columns for l in c
-            for m in (getattr(l, "marks", None) or ()) if str(m).startswith("fer-")}
+            for m in (getattr(l, "marks", None) or ())}
+    # Each office's label as dobreviary.office_label makes it, without giving
+    # an office one it has not (a label is set on its heading).
+    here |= {getattr(o, "anchor", None) or "rest-" + re.sub(r"[^A-Za-z0-9]+", "-", o.file or o.key).strip("-")
+             for o in offices}
     for o in offices:
-        if o.part.key != "sancti":
-            continue
         for h in o.hours:
             for i, s in enumerate(h.sections):
                 if not getattr(s, "as_it_is", False):
                     continue
                 gone = [(c, j) for c, col in enumerate(s.columns) for j, line in enumerate(col)
-                        if getattr(line, "ref", None) and str(line.ref[0]).startswith("fer-")
+                        if getattr(line, "ref", None) and str(line.ref[0]).startswith(("fer-", "rest-"))
                         and line.ref[0] not in here]
                 if not gone:
                     continue
