@@ -92,3 +92,65 @@ def add_frames(psalter, ordinary):
                 if j is not None:
                     secs.append(_copy(frame[j]))
             h.sections = front + secs
+
+
+LITTLE = (("Tertia", "Ad Tertiam", "Terce"), ("Sexta", "Ad Sextam", "Sext"), ("Nona", "Ad Nonam", "None"))
+WEEK_KEY = "psalter-hebdomada"
+
+
+def _words(names, english):
+    """ "Ad Tertiam, Sextam et Nonam" / "Terce, Sext and None", of the Hours merged."""
+    if english:
+        return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    first, rest = names[0], [n[3:] for n in names[1:]]  # "Ad Sextam" -> "Sextam"
+    return first if not rest else ", ".join([first] + rest[:-1]) + " et " + rest[-1]
+
+
+def per_hebdomadam(psalter, part, two, english):
+    """Terce, Sext and None once for Tuesday to Saturday, where those days'
+    are one in every line (the monastic books): an office of their own after
+    Monday's, and in each of those days, where Terce stood, a line with its
+    page. Sunday's and Monday's stay with their days; a Roman Psalter, whose
+    days differ, is returned as it is. The new list of offices."""
+    import dobreviary
+
+    days = {o.key: o for o in psalter}
+    week = [days.get("psalter-%d" % wd) for wd in range(2, 7)]
+    if None in week or "psalter-1" not in days:
+        return psalter
+
+    def text(h):
+        return tuple(tuple(l.text for l in col) for s in h.sections for col in s.columns)
+
+    merged = []
+    for key, la, en in LITTLE:
+        hours = [next((h for h in o.hours if h.key == key), None) for o in week]
+        if None not in hours and len({text(h) for h in hours}) == 1:
+            merged.append((key, la, en, hours[0]))
+    if not merged:
+        return psalter
+    ncols = 2 if two else 1
+    names = ([la for _k, la, _e, _h in merged], [en for _k, _l, en, _h in merged])
+    title = ("%s per hebdomadam" % _words(names[0], False), "%s through the week" % _words(names[1], True))
+    first, second = (title[1], title[0]) if english[0] else (title[0], title[1] if english[1] else title[0])
+    new = dobreviary.Office(part=part, key=WEEK_KEY, title=first, title2=second,
+                            hours=[h for _k, _l, _e, h in merged])
+    label = dobreviary.office_label(new)
+    keys = {k for k, _l, _e, _h in merged}
+    for o in week:
+        at = next(i for i, h in enumerate(o.hours) if h.key == merged[0][0])
+        o.hours = [h for h in o.hours if h.key not in keys]
+        cols = []
+        for c in range(ncols):
+            words = ("%s, as through the week" % _words(names[1], True) if english[c]
+                     else "%s, ut per hebdomadam" % _words(names[0], False))
+            line = dooffice.Line(runs=[dooffice.Run(text=words, red=True, italic=True)])
+            line.ref = (label, c)
+            cols.append([line])
+        section = dooffice.Section(columns=cols)
+        section.as_it_is = True
+        heading = _words(names[1], True) if english[0] else _words(names[0], False)
+        o.hours.insert(at, dooffice.Hour(key=merged[0][0], heading=heading, sections=[section]))
+    out = list(psalter)
+    out.insert(out.index(days["psalter-1"]) + 1, new)
+    return out

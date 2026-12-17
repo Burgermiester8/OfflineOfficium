@@ -60,9 +60,10 @@ def office(offices, key_or_file):
 
 
 def setUpModule():
-    global MON
+    global MON, ROMAN
     MON = gathered("Monastic - 1963", "Latin", "English-Coverdale",
                    ["tempora", "sancti", "ordinarium", "psalterium"])
+    ROMAN = gathered("Rubrics 1960 - 1960", "Latin", "English", ["psalterium", "ordinarium"])
 
 
 class EmberDays(unittest.TestCase):
@@ -92,10 +93,17 @@ def hour(o, key):
 
 class Frames(unittest.TestCase):
     def test_every_hour_opens_with_the_one_line(self):
-        for wd in range(7):
-            for hk in ("Laudes", "Prima", "Tertia", "Sexta", "Nona", "Vespera"):
-                first = lines(hour(office(MON, "psalter-%d" % wd), hk))[0]
-                self.assertTrue(first.startswith("℣. Deus ✠ in adiutórium meum inténde"), (wd, hk, first))
+        # Each Hour a day prints itself (Tuesday's to Saturday's Terce, Sext
+        # and None are a line pointing to the week's: PerHebdomadam), and the
+        # week's own.
+        for key in ["psalter-%d" % wd for wd in range(7)] + ["psalter-hebdomada"]:
+            for h in office(MON, key).hours:
+                if h.key not in ("Laudes", "Prima", "Tertia", "Sexta", "Nona", "Vespera"):
+                    continue
+                if any(getattr(s, "as_it_is", False) for s in h.sections):
+                    continue  # the line pointing to the week's
+                first = lines(h)[0]
+                self.assertTrue(first.startswith("℣. Deus ✠ in adiutórium meum inténde"), (key, h.key, first))
 
     def test_opening_is_the_line_alone(self):
         text = lines(hour(office(MON, "psalter-1"), "Laudes"))
@@ -116,6 +124,32 @@ class Frames(unittest.TestCase):
     def test_conclusion_on_sunday_only(self):
         self.assertIn("Conclusio", lines(hour(office(MON, "psalter-0"), "Laudes")))
         self.assertNotIn("Conclusio", lines(hour(office(MON, "psalter-4"), "Laudes")))
+
+
+class PerHebdomadam(unittest.TestCase):
+    def test_merged_after_monday(self):
+        keys = [o.key for o in MON if o.part.key == "psalterium"]
+        self.assertEqual(keys.index("psalter-hebdomada"), keys.index("psalter-1") + 1)
+        merged = office(MON, "psalter-hebdomada")
+        self.assertEqual([h.key for h in merged.hours], ["Tertia", "Sexta", "Nona"])
+
+    def test_tuesday_to_saturday_point_to_it(self):
+        for wd in range(2, 7):
+            o = office(MON, "psalter-%d" % wd)
+            self.assertFalse(any(h.key in ("Sexta", "Nona") for h in o.hours))
+            pointer = [l for h in o.hours if h.key == "Tertia" for s in h.sections for l in s.columns[0]
+                       if getattr(l, "ref", None)]
+            self.assertEqual(len(pointer), 1)
+            self.assertEqual(pointer[0].ref[0], dobreviary.office_label(office(MON, "psalter-hebdomada")))
+
+    def test_sunday_and_monday_keep_theirs(self):
+        for wd in (0, 1):
+            self.assertTrue({"Tertia", "Sexta", "Nona"} <= {h.key for h in office(MON, "psalter-%d" % wd).hours})
+
+    def test_roman_unchanged(self):
+        self.assertFalse(any(o.key == "psalter-hebdomada" for o in ROMAN))
+        for wd in range(2, 7):
+            self.assertTrue({"Tertia", "Sexta", "Nona"} <= {h.key for h in office(ROMAN, "psalter-%d" % wd).hours})
 
 
 if __name__ == "__main__":

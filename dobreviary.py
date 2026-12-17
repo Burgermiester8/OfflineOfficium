@@ -1874,6 +1874,9 @@ def gather(parts, version, lang1, lang2, dumps, renders, alternatives=True, cust
             # (doframes.py): fewer turns to the Ordinary.
             doframes.add_frames(offs, dopsalter.ordinary_offices(PARTS["ordinarium"], renders, dumps["fixed"],
                                                                  langs, family_of(version)))
+            # Terce, Sext and None once for Tuesday to Saturday, where those
+            # days' are one (the monastic books).
+            offs = doframes.per_hebdomadam(offs, part, two, english)
             offs += dopsalter.canticle_offices(part, dumps.get("canticles"), langs)
         elif p == "missa":
             offs = missa_offices(part, dumps["missa"], two, dooffice.family(lang2) == "English",
