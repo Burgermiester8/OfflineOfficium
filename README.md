@@ -285,8 +285,13 @@ This updates the folder build and makes the Setup. Its version is the date,
 plus `.2` for a second release the same day. It then signs the Setup and
 publishes it as the release `v<version>`, with two files: the Setup and
 `latest.json`. The notes are what the app shows when it offers the update.
-Commit and push the code first: GitHub tags the release on its newest commit,
-and `--release` warns about changes not yet committed.
+Commit and push the code first: the release's tag names the commit it is
+built from (`build_exe.release_target`), which must be on GitHub, else it
+stops before packing; and `--release` warns about changes not yet committed.
+Until 2026-12-17 it named none, and GitHub tagged its default branch, `main`,
+whatever had been built: v2026.12.16 and v2026.12.17 were tagged on `main`'s
+`ac7cc08` (their "Source code" the older code), and were moved to their own
+commits, `871c156` and `fbc750a`, their releases and files kept.
 
 In the app, under the four tiles, there is the version, *Check for updates…*,
 and *Check when the app starts*. That box is off until ticked; when ticked, the

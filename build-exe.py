@@ -774,12 +774,28 @@ def find_gh():
     return gh
 
 
+def release_target(gh, sha=None):
+    """The commit a release is made from (this checkout's), for its tag: GitHub,
+    given none, tags its default branch (main), whatever was built, so the
+    release's source would not be its own (v2026.12.16 and .17 were, until
+    moved). It must be on GitHub already: else stop, before the packing."""
+    sha = sha or subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True,
+                                text=True, check=True).stdout.strip()
+    found = subprocess.run([gh, "api", "repos/%s/commits/%s" % (doupdate.REPO, sha), "--silent"],
+                           capture_output=True, text=True)
+    if found.returncode != 0:
+        raise SystemExit("error: commit %s is not on GitHub: push it first (git push), "
+                         "so the release's tag names the code it is built from" % sha[:7])
+    return sha
+
+
 def release(out_dir, notes):
     """Make the Setup, sign latest.json for it, and publish both as a GitHub
     release, tagged v<version>, which installed copies then find."""
     import hashlib
 
     secret, gh = signing_key(), find_gh()  # before the minutes of packing, not after
+    target = release_target(gh)  # the commit the tag names
     git = subprocess.run(["git", "status", "--porcelain", "--ignore-submodules"], cwd=HERE,
                          capture_output=True, text=True)
     if git.returncode == 0 and git.stdout.strip():
@@ -809,7 +825,8 @@ def release(out_dir, notes):
         json.dump(manifest, fh, indent=1)
     log("publishing v%s on github.com/%s" % (version, doupdate.REPO))
     if subprocess.run([gh, "release", "create", "v%s" % version, setup, upload,
-                       "--repo", doupdate.REPO, "--title", "Divinum Officium %s" % version,
+                       "--repo", doupdate.REPO, "--target", target,
+                       "--title", "Divinum Officium %s" % version,
                        "--notes", notes or "Version %s." % version]).returncode != 0:
         raise SystemExit("error: GitHub did not take the release (the Setup is at %s)" % setup)
     shutil.copy2(upload, os.path.join(out_dir, doupdate.MANIFEST))
