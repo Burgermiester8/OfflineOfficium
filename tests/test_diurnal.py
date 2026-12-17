@@ -81,5 +81,42 @@ class EmberDays(unittest.TestCase):
         self.assertEqual(len(lines), 4)  # Advent, Lent, Pentecost, September, each with its page
 
 
+def lines(hour, c=0):
+    """An hour's printed lines in one column, their text, blank lines left out."""
+    return [l.text.strip() for s in hour.sections for l in s.columns[c] if not l.is_blank]
+
+
+def hour(o, key):
+    return next(h for h in o.hours if h.key == key)
+
+
+class Frames(unittest.TestCase):
+    def test_every_hour_opens_with_the_one_line(self):
+        for wd in range(7):
+            for hk in ("Laudes", "Prima", "Tertia", "Sexta", "Nona", "Vespera"):
+                first = lines(hour(office(MON, "psalter-%d" % wd), hk))[0]
+                self.assertTrue(first.startswith("℣. Deus ✠ in adiutórium meum inténde"), (wd, hk, first))
+
+    def test_opening_is_the_line_alone(self):
+        text = lines(hour(office(MON, "psalter-1"), "Laudes"))
+        self.assertNotIn("℟. Dómine, ad adiuvándum me festína.", text)
+
+    def test_little_hours_hymn_follows(self):
+        self.assertEqual(lines(hour(office(MON, "psalter-1"), "Tertia"))[1:3],
+                         ["Hymnus", "Nunc, Sancte, nobis, Spíritus,"])
+
+    def test_psalm_66_at_lauds(self):
+        self.assertTrue(any(t.startswith("Psalmus 66") for t in lines(hour(office(MON, "psalter-3"), "Laudes"))))
+
+    def test_gospel_canticles(self):
+        self.assertTrue(any(t.startswith("1:68 Benedíctus") for t in lines(hour(office(MON, "psalter-2"), "Laudes"))))
+        # Sunday Vespers: no Magnificat section of its own in the Psalter; the frame gives it
+        self.assertTrue(any(t.startswith("1:46 Magníficat") for t in lines(hour(office(MON, "psalter-0"), "Vespera"))))
+
+    def test_conclusion_on_sunday_only(self):
+        self.assertIn("Conclusio", lines(hour(office(MON, "psalter-0"), "Laudes")))
+        self.assertNotIn("Conclusio", lines(hour(office(MON, "psalter-4"), "Laudes")))
+
+
 if __name__ == "__main__":
     unittest.main()

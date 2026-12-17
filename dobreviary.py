@@ -41,6 +41,7 @@ import dopdf
 import doindex
 import dointro
 import doember
+import doframes
 import doferiae
 import doindulgences
 import doordo
@@ -1869,6 +1870,10 @@ def gather(parts, version, lang1, lang2, dumps, renders, alternatives=True, cust
         elif p == "psalterium":
             offs = dopsalter.psalter_offices(part, renders, langs, proper, dumps.get("fixed"),
                                              family_of(version))
+            # Each Hour's frame from the Ordinary, in the days of the Psalter
+            # (doframes.py): fewer turns to the Ordinary.
+            doframes.add_frames(offs, dopsalter.ordinary_offices(PARTS["ordinarium"], renders, dumps["fixed"],
+                                                                 langs, family_of(version)))
             offs += dopsalter.canticle_offices(part, dumps.get("canticles"), langs)
         elif p == "missa":
             offs = missa_offices(part, dumps["missa"], two, dooffice.family(lang2) == "English",
