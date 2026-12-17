@@ -61,9 +61,14 @@ def add_frames(psalter, ordinary):
             front = []
             i = _find(frame, "Incipit")
             if i is not None:
-                # The opening's first line, in each column: its versicle alone.
-                cols = [[next(l for l in col if not (l.is_heading or l.is_rubric or l.is_blank))]
-                        for col in frame[i].columns]
+                # The opening's versicle alone, in each column: "℣. Deus in
+                # adiutórium" (before 1955 the opening begins with the Pater
+                # noster and Ave said silently, which stay in the Ordinary).
+                cols = []
+                for col in frame[i].columns:
+                    said = [l for l in col if not (l.is_heading or l.is_rubric or l.is_blank)]
+                    cols.append([next((l for l in said if l.text.lstrip().startswith(("℣", "V."))),
+                                      said[0])] if said else [])
                 front.append(_copy(frame[i], cols))
             if h.key in HYMNED and _find(secs, "Hymnus") is None:
                 j = _find(frame, "Hymnus")

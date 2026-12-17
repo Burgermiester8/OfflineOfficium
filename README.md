@@ -2629,10 +2629,14 @@ named as such. Four changes, designed with the user
   Dómino*, *Fidélium ánimæ*) only on Sunday, and in the Ordinary as before.
   Every section is copied from the Ordinary as the engine gives it for the
   version, so the two never differ, whether or not the book prints the
-  Ordinary (a Psalter on its own has its frames too).
+  Ordinary (a Psalter on its own has its frames too). Before 1955 the
+  Ordinary's opening begins with the *Pater noster* and *Ave Maria* said
+  silently: the frame's line is still its versicle. All fifteen versions
+  gathered with the four (Season, Saints, Ordinary, Psalter): each Hour of
+  the Psalter opens so, and the table and the Ember list are made in each.
 - **Terce, Sext and None per hebdomadam** (`doframes.per_hebdomadam`).
-  Where Tuesday's to Saturday's are one text (Monastic 1963: Psalms 119-127
-  every weekday), they are printed once, after Monday, as *Ad Tertiam,
+  Where Tuesday's to Saturday's are one text (the monastic books: Psalms
+  119-127 every weekday; the Roman before 1911: Psalm 118), they are printed once, after Monday, as *Ad Tertiam,
   Sextam et Nonam per hebdomadam*, as the monastic diurnals do; Tuesday to
   Saturday each say *Ad Tertiam, Sextam et Nonam, ut per hebdomadam*, with
   the page. Sunday's and Monday's stay their own. A version whose weekdays

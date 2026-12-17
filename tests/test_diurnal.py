@@ -234,6 +234,16 @@ class Books(unittest.TestCase):
         self.assertEqual(dangling, [])
 
 
+class Before1955(unittest.TestCase):
+    def test_opening_is_the_versicle_not_the_silent_pater(self):
+        # Before 1955 the Ordinary's opening begins with the Pater noster and
+        # Ave said silently: the frame's one line is still "Deus in adiutorium".
+        offs = gathered("Divino Afflatu - 1954", "Latin", "English", ["psalterium", "ordinarium"])
+        first = hour(office(offs, "psalter-1"), "Laudes").sections[0]
+        self.assertTrue(first.columns[0][0].text.startswith("℣. Deus"), first.columns[0][0].text[:40])
+        self.assertTrue(first.columns[1][0].text.startswith("℣. O God"), first.columns[1][0].text[:40])
+
+
 class EnglishFirst(unittest.TestCase):  # Review Focus 5
     def test_english_first_columns(self):
         offs = gathered("Monastic - 1963", "English-Coverdale", "Latin", ["tempora", "psalterium", "ordinarium"])
