@@ -3,6 +3,23 @@
 What changed in each release, newest first. The README has the details and
 the measurements.
 
+## 2026.12.16
+
+**New in the Breviary Builder**
+
+- **The commemoration of the feria.** Each feria of Advent, Lent, the Ember
+  days and the Rogations that a feast can fall on now gives its
+  commemoration at Lauds and Vespers (and before 1960 the lesson at Matins),
+  and each such feast in the Proper of the Saints notes it, with the page
+  of each week it can meet. In every version, as the engine has it.
+- **Shorter commemorations.** Their antiphon, versicle and prayer, where the
+  book prints them before, are given by their first words and that page,
+  even with every other text in full (the Monastic diurnal: 16 pages fewer).
+
+**Fixed**
+
+- The page estimate counts the time to read the ferias' commemorations.
+
 ## 2026.11.28
 
 **Fixed**
