@@ -143,6 +143,8 @@ def _week(office, title=""):
 
 
 ROMAN = {3: "III", 9: "IX", 12: "XII"}
+# A weekday by its numeral, as the Psalter's days: "Feria II", not "Feria Secunda".
+NUMERALS = {"Secunda": "II", "Tertia": "III", "Quarta": "IV", "Quinta": "V", "Sexta": "VI"}
 
 
 def _lessons(numbers, english):
@@ -283,7 +285,7 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
         first = parsed[fs[0]][0]
         la, en = _week(first, (ferias.get(fs[0], {}).get("title") or [""])[0])
         la = re.sub(r"^Feria (infra )?", "", la).replace("Hebdomadam", "Hebdomada")
-        en = re.sub(r"^(a weekday|an Ember day|a Rogation day) ", "", en)
+        en = re.sub(r"^(a weekday|an Ember day|a Rogation day) (of )?", "", en)  # "the 2nd week of Advent"
         cols = [[dobreviary._heading_line(pick(la[:1].upper() + la[1:], en[:1].upper() + en[1:], c))]
                 for c in range(ncols)]
         cols[0][0].marks = [anchor(w + "-tabula")]
@@ -293,6 +295,7 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
             title = (ferias.get(f, {}).get("title") or [""])[0] or o.title
             m = _WEEKDAY_LA.match(title)
             day_la = title if ("Quattuor Temporum" in title or not m) else m.group(0).strip()
+            day_la = re.sub(r"^Feria (%s)\b" % "|".join(NUMERALS), lambda n: "Feria " + NUMERALS[n.group(1)], day_la)
             day_en = doordo.season_english(title) or day_la
             if "Quattuor Temporum" not in title:
                 day_en = day_en.split(" ")[0] if _WEEKDAY_EN.match(day_en) else day_en

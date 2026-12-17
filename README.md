@@ -2608,6 +2608,71 @@ and 722 pages): 15 and 3 notes. The references audit found nothing in any
 (3,458, 3,674, 4,522, 1,452 and 2,036 references), nor the audit of the two
 sides in the 1960 book (631 right-hand pages).
 
+### Fewer page turns in the Diurnal
+
+A reading of the user's Monastic 1963 diurnal (Latin and Coverdale, Half
+letter, 9 pt, every text in full: 755 pages) for the turns of the page an
+Hour costs found a weekday's Lauds at about four (the Ordinary for its
+opening, Psalm 66 and the Benedictus, the Psalter, the Proper), a feast's
+commemoration of the feria at three, Psalms 119-127 printed five times
+(Terce, Sext and None of each weekday) and the September Ember days not
+named as such. Four changes, designed with the user
+(`docs/superpowers/specs/2026-12-16-diurnal-page-turning-design.md`):
+
+- **The Psalter's frames** (`doframes.add_frames`). Each Hour of each day,
+  Lauds to Vespers, opens with the opening's first line only, *℣. Deus, in
+  adiutórium meum inténde.* (as the Farnborough Abbey diurnal prints it: the
+  rest is said by heart, as the *Pater noster*), then the Little Hours' hymn
+  where the day has none of its own, at Lauds Psalm 66, and after the
+  chapter the Benedictus (the Magnificat) with its rubric, but not its
+  antiphon, which is the day's. The conclusion (*Dómine, exáudi*, *Benedicámus
+  Dómino*, *Fidélium ánimæ*) only on Sunday, and in the Ordinary as before.
+  Every section is copied from the Ordinary as the engine gives it for the
+  version, so the two never differ, whether or not the book prints the
+  Ordinary (a Psalter on its own has its frames too).
+- **Terce, Sext and None per hebdomadam** (`doframes.per_hebdomadam`).
+  Where Tuesday's to Saturday's are one text (Monastic 1963: Psalms 119-127
+  every weekday), they are printed once, after Monday, as *Ad Tertiam,
+  Sextam et Nonam per hebdomadam*, as the monastic diurnals do; Tuesday to
+  Saturday each say *Ad Tertiam, Sextam et Nonam, ut per hebdomadam*, with
+  the page. Sunday's and Monday's stay their own. A version whose weekdays
+  differ (the Roman Psalter of 1911 and after) keeps each day's.
+- **The ferias' commemorations in one table** (`doferiae.apply`; see *The
+  commemoration of the feria* above): the antiphons of a week's weekdays
+  together, its versicle and prayer once, everything in full, at the end
+  of the Proper of the Season, 22 pages; a feast's note gives the page of
+  its week there, and of a date's row (17-23 December). A commemoration is
+  now in one place: before, its antiphon, versicle and prayer could be on
+  three pages.
+- **The Ember days** (`doember.py`). September's, titled by the month in
+  the monthly weeks (*Hebdomada III Septembris — Feria IV*), are titled as
+  Ember days, *Feria Quarta Quattuor Temporum Septembris*, *Ember Wednesday
+  of September*; and the Proper of the Season opens with *Quattuor Tempora*,
+  a few lines naming the four seasons' and when they fall, each with the
+  page of its Wednesday.
+
+Measured on this PC, each book made from the commit before the work and
+after it, with the same settings and fonts:
+
+- The user's diurnal (as above, with their own parts): 759 pages to 776.
+  The Proper of the Season 170 to 175 (the table, less the commemorations
+  it replaces), the Psalter 120 to 130 (Sunday 16 to 20, Monday 16 to 21,
+  the new *per hebdomadam* 4, Tuesday to Saturday each the same or a page
+  shorter: the Little Hours they no longer print pay for their frames),
+  the Contents 13 to 15 (three lines more, and a blank page to keep the next
+  part on the right). All 380 *Cetera ut in* verified; the 12 notes' 44
+  lines and the 5 *ut per hebdomadam* each land on their text.
+- 1960, Latin and English, the Propers, Psalter and Ordinary (references
+  on): 1,447 pages to 1,468, nearly all in the Psalter, 147 to 163, its
+  weekdays' Little Hours differing (no *per hebdomadam*). All 3,322
+  references verified, the 16 notes' 43 lines on their pages, and the two
+  languages' sides on all 723 right-hand pages (against the same book made
+  `--no-mirror`).
+
+`tests/test_diurnal.py` (21 tests, `python -m unittest tests.test_diurnal`)
+checks each on the builder's own offices, in the Monastic 1963 with Latin
+first and with English first, and the Roman Psalter left as it was.
+
 ### The Psalter's running head in both languages
 
 The Psalter's head named the day in the first language, *Psalterium · Feria

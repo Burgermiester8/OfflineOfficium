@@ -11,6 +11,7 @@ the data change; gather() itself, the code under test, runs every time.
 import hashlib
 import os
 import pickle
+import re
 import sys
 import tempfile
 import unittest
@@ -187,6 +188,16 @@ class Table(unittest.TestCase):
     def test_o_antiphon_date_has_its_row(self):  # Review Focus 3
         # A date's own row is labelled by the feria and its dates ("...-12-21").
         self.assertTrue(any(r.endswith("12-21") for r in note_refs(MON, "Sancti/12-21")))
+
+    def test_weekdays_by_numeral(self):
+        """ "Feria II" throughout, as the Psalter's days: never "Feria Secunda"."""
+        rows = [l.text for h in self.table().hours for s in h.sections for l in s.columns[0]]
+        self.assertFalse([r for r in rows if re.match(r"^Feria (Secunda|Tertia|Quarta|Quinta|Sexta)\b", r)])
+
+    def test_english_week_headings(self):
+        heads = [s.columns[1][0].text for h in self.table().hours for s in h.sections]
+        self.assertIn("The 2nd week of Advent", heads)
+        self.assertFalse([x for x in heads if x.startswith("Of ")])
 
     def test_saints_only_book_has_no_dangling_page(self):  # Review Focus 4
         offs = gathered("Monastic - 1963", "Latin", "English-Coverdale", ["sancti"])
