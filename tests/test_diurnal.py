@@ -244,6 +244,20 @@ class Before1955(unittest.TestCase):
         self.assertTrue(first.columns[1][0].text.startswith("℣. O God"), first.columns[1][0].text[:40])
 
 
+class TableEnglish(unittest.TestCase):
+    def test_no_latin_weekday_in_the_english_column(self):
+        # Divino Afflatu's Rogation Wednesday (the Vigil of the Ascension) has
+        # no weekday in its English title: its row is "Wednesday" still.
+        # Reduced 1955's is "Feria in Rogationibus in Vigilia Ascensionis".
+        for v in ("Divino Afflatu - 1954", "Reduced - 1955"):
+            offs = gathered(v, "Latin", "English", ["tempora", "sancti", "ordinarium", "psalterium"])
+            t = office(offs, "feriae-tabula")
+            english = [l.text for h in t.hours for s in h.sections for l in s.columns[1]]
+            english += [l.text for o in offs if o.part.key == "sancti" for h in o.hours for s in h.sections
+                        if getattr(s, "as_it_is", False) for l in s.columns[1] if getattr(l, "ref", None)]
+            self.assertFalse([x for x in english if re.match(r"^(Feria|Sabbato)\b", x)], v)
+
+
 class EnglishFirst(unittest.TestCase):  # Review Focus 5
     def test_english_first_columns(self):
         offs = gathered("Monastic - 1963", "English-Coverdale", "Latin", ["tempora", "psalterium", "ordinarium"])

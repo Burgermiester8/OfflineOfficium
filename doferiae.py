@@ -133,6 +133,8 @@ def _week(office, title=""):
     en = doordo.season_english(la)
     if not en and office is not None and office.title2 not in (la, office.title):
         en = office.title2
+    if not en:  # never the Latin in the English column, where it can be said
+        en = _day_english(_numerals(la)) or ""
     if _EMBER_EN.match(en):
         en = _EMBER_EN.sub("an Ember day", en)
     elif en.startswith("Rogation "):
@@ -185,6 +187,34 @@ def _week_of(file):
 def _season(week):
     stem = week.split("/")[-1]
     return next(((la, en) for pat, la, en in SEASONS if re.match(pat, stem)), ("", ""))
+
+
+WEEKDAYS_EN = {"Feria II": "Monday", "Feria III": "Tuesday", "Feria IV": "Wednesday",
+               "Feria V": "Thursday", "Feria VI": "Friday", "Sabbato": "Saturday"}
+EMBER_EN = ((r"Advent", "Advent"), (r"Quadrages", "Lent"), (r"Pentecost", "Pentecost"),
+            (r"Septemb", "September"))
+
+
+def _numerals(title):
+    """ "Feria IV ..." for "Feria Quarta ...", as the Psalter's days are named."""
+    return re.sub(r"^Feria (%s)\b" % "|".join(NUMERALS), lambda n: "Feria " + NUMERALS[n.group(1)], title)
+
+
+def _day_english(day_la):
+    """A row's day in English from its Latin, where the engine's English title
+    names no weekday (Divino Afflatu's "Feria IV Quattuor Temporum in Adventu",
+    the Rogation Wednesday, the Vigil of the Ascension): "Ember Wednesday of
+    Advent", "Wednesday". None for a day that is not a weekday."""
+    if "Vigilia Ascensionis" in day_la:  # Reduced 1955's "Feria in Rogationibus in Vigilia Ascensionis"
+        return "The Vigil of the Ascension"
+    m = re.match(r"^(Feria (?:II|III|IV|V|VI)|Sabbato)\b", day_la)
+    if not m:
+        return None
+    day = WEEKDAYS_EN[m.group(1)]
+    if "Quattuor Temporum" in day_la:
+        season = next((en for pat, en in EMBER_EN if re.search(pat, day_la)), None)
+        return "Ember %s of %s" % (day, season) if season else "Ember " + day
+    return day
 
 
 def _dated(dates):
@@ -295,10 +325,12 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
             title = (ferias.get(f, {}).get("title") or [""])[0] or o.title
             m = _WEEKDAY_LA.match(title)
             day_la = title if ("Quattuor Temporum" in title or not m) else m.group(0).strip()
-            day_la = re.sub(r"^Feria (%s)\b" % "|".join(NUMERALS), lambda n: "Feria " + NUMERALS[n.group(1)], day_la)
-            day_en = doordo.season_english(title) or day_la
+            day_la = _numerals(day_la)
+            day_en = doordo.season_english(title) or ""
             if "Quattuor Temporum" not in title:
                 day_en = day_en.split(" ")[0] if _WEEKDAY_EN.match(day_en) else day_en
+            if not (_WEEKDAY_EN.match(day_en) or _EMBER_EN.match(day_en)):
+                day_en = _day_english(day_la) or day_en or day_la  # never the Latin, where it can be said
             variants = [(sec, dates) for k in HOURS for sec, dates in hours.get(k, [])]
             # A row for the feria's own texts, and one for each date's (17-23
             # December), each only where the feria has such texts.
@@ -388,7 +420,7 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
                             ident = anchor(f + " " + "-".join(dates))
                             if not any(t == ident for _l, _e, t in lines):
                                 lines.append(("%s (%s)" % (title, _date_words(dates, False)),
-                                              "%s (%s)" % (doordo.season_english(title) or title,
+                                              "%s (%s)" % (doordo.season_english(title) or _day_english(_numerals(title)) or title,
                                                            _date_words(dates, True)), ident))
         if not lines:
             continue
