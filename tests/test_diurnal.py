@@ -152,5 +152,47 @@ class PerHebdomadam(unittest.TestCase):
             self.assertTrue({"Tertia", "Sexta", "Nona"} <= {h.key for h in office(ROMAN, "psalter-%d" % wd).hours})
 
 
+def note_refs(offices, key_or_file=None):
+    """The labels the feasts' notes of the feria give pages of (one feast's, or all)."""
+    return [l.ref[0] for o in offices if o.part.key == "sancti" and key_or_file in (None, o.key, o.file)
+            for h in o.hours for s in h.sections if getattr(s, "as_it_is", False)
+            for l in s.columns[0] if getattr(l, "ref", None)]
+
+
+class Table(unittest.TestCase):
+    def table(self):
+        return office(MON, "feriae-tabula")
+
+    def text(self):
+        return " ".join(l.text for h in self.table().hours for s in h.sections for l in s.columns[0])
+
+    def test_table_ends_the_proper_of_the_season(self):
+        season = [o for o in MON if o.part.key == "tempora"]
+        self.assertEqual(season[-1].key, "feriae-tabula")
+
+    def test_no_scattered_blocks(self):
+        self.assertFalse(any(getattr(h, "feria_block", False) for o in MON for h in o.hours))
+
+    def test_a_week_has_its_weekdays_antiphons(self):
+        self.assertIn("Hebdomada II Adventus", self.text())
+        self.assertIn("De cælo véniet * Dominátor Dóminus", self.text())  # Monday of that week, at Lauds
+
+    def test_notes_point_into_the_table(self):
+        marks = {m for h in self.table().hours for s in h.sections for c in s.columns
+                 for l in c for m in (getattr(l, "marks", None) or ())}
+        refs = note_refs(MON)
+        self.assertTrue(refs)
+        self.assertTrue(set(refs) <= marks, set(refs) - marks)
+
+    def test_o_antiphon_date_has_its_row(self):  # Review Focus 3
+        # A date's own row is labelled by the feria and its dates ("...-12-21").
+        self.assertTrue(any(r.endswith("12-21") for r in note_refs(MON, "Sancti/12-21")))
+
+    def test_saints_only_book_has_no_dangling_page(self):  # Review Focus 4
+        offs = gathered("Monastic - 1963", "Latin", "English-Coverdale", ["sancti"])
+        dobreviary.doferiae.prune(offs)
+        self.assertEqual(note_refs(offs), [])
+
+
 if __name__ == "__main__":
     unittest.main()

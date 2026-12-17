@@ -2545,41 +2545,34 @@ versions: no difference).
 
 The book prints it twice:
 
-- **In the Proper of the Season**, at the end of each feria a feast can meet,
-  *Pro commemoratione Feriæ*: a line saying what it is for, then (before
-  1960, where a feast reads its lesson) *Ad Matutinum: Lectio IX Festi est
-  Lectio I hujus Feriæ, cum Evangelio*, with the page of the feria; then *Ad
-  Laudes* and *Ad Vesperas*, each part (antiphon, versicle, prayer) by its
-  first words and the page where the book first prints it: the antiphon the
-  feria's own *Ad Benedictus* a few lines above, the prayer the Sunday's, the
-  versicle the first feria's that prints it in full (*Excita, quǽsumus,
-  Dómine… Orat., pag. 2*). Only a part the book has not printed before is
-  given in full. Where the date changes the text (17-23 December), each is
-  given with its dates.
-
-  This is so whether the book prints its other repeated texts in full or not
-  (`doferiae.shorten`, after the book's own references): the commemorations
-  are the same few texts over and over. It reads each commemoration's parts
-  in book order and takes as the first copy the first language's earlier
-  line, and the other language's line beside it in that section (else the
-  two columns could name two pages; where it is not there, the part stays in
-  full). In the Monastic 1963 diurnal at the user's settings (Half letter,
-  Bookman Old Style 10 pt, spacing 80%, every text in full), the
-  commemorations' lines in the Latin column went from 637 to 406, 292 parts
-  by reference, and the book from 936 pages to 920 (the Proper of the Season
-  223 to 207); the references audit verified all 584 references. With the
-  book's own references on, a commemoration they have already made the first
-  copy of another (17-23 December, where one feria's antiphons are the next
-  one's) is left whole, or the next would be sent to a reference: the 1960
-  Propers 1,284 pages to 1,279, all 3,884 references verified.
+- **In the Proper of the Season**, in one table at its end, *Commemorationes
+  Feriarum* (`doferiae.apply`): by season (Advent, Lent, Passiontide, after
+  Pentecost), then by week, a heading for the week (*Hebdomada II
+  Adventus*), then each weekday a feast can meet, its name and a line for
+  each Hour, *Ad Laudes. Ant. ...*, *Ad Vesperas. Ant. ...*; then the week's
+  versicle and prayer once, under *Ad Laudes, per hebdomadam* (*Ad
+  Vesperas*), where most of its weekdays share them (two at least: Advent's,
+  the Sunday's prayer). A weekday with a versicle or prayer of its own (every
+  feria of Lent, the Ember days) has them under its own lines; a text said on
+  a date (17-23 December: *Nolíte timére*, the O antiphons) a row of its own,
+  *Feria V (die 21 Decembris)*. Before 1960, a weekday whose first lesson a
+  feast reads as its last says so, with the page of that lesson. Everything
+  in full, whatever the book's references: the table's point is that nothing
+  said in a commemoration is looked for elsewhere. It replaces a
+  commemoration printed with each feria, its parts by reference to their
+  first printing (release 2026.12.16; `doferiae.shorten`, removed), and
+  after it, briefly and unreleased, one under each week's Sunday: both took
+  the reader to two or three places for one commemoration.
 - **In the Proper of the Saints**, in each such feast's *Commemorationes*, a
   note: *Commemoratio Feriæ occurrentis ad Laudes et Vesperas, ut in Proprio
   de Tempore*, with the lesson at Matins where there is one, and a line for
   each week the feast can fall in (*Feria infra Hebdomadam I Adventus, pag.
-  7*), the page of that week's first commemoration: the ferias of a week stand
-  together. The note is never itself turned into a reference (many feasts say
-  much the same); the commemoration's label is fixed (`fer-Tempora-Adv1-1`),
-  set on a line of its own that no reference replaces.
+  N*), the page of that week in the table; where the feast's date is one of
+  17-23 December, a line too for that date's row (St Thomas, 21 December:
+  *Feria V infra Hebdomadam III Adventus (die 21 Decembris)*). The note is
+  never itself turned into a reference (many feasts say much the same); the
+  table's labels are fixed (`fer-Tempora-Adv2-tabula`, and for a date's row
+  the feria and its dates, `fer-Tempora-Adv3-4-12-21`).
 
 Measured, the engine's answer for each version (feasts with a note; ferias
 given a commemoration): Tridentine 1570 27, 58; 1888 78, 59; 1906 82, 59;

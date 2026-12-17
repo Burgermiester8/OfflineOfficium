@@ -10,29 +10,30 @@ Which feasts do, on which ferias, and in what words, the engine says
 that falls in those seasons, and its own getcommemoratio for the text). The
 book prints it in two places:
 
-  * in the Proper of the Season, under each feria a feast can meet, the
-    commemoration at Lauds and at Vespers ("Pro commemoratione Feriæ"):
-    each part (antiphon, versicle, prayer) the book has printed before by
-    its first words and the page of that first copy -- the feria's own
-    antiphon above, the Sunday's prayer -- whether or not the book prints its
-    other repeated texts in full (shorten(), from finish()); and before 1960,
-    where a feast reads the feria's first lesson as its last, a line saying
-    so, with the feria's page;
+  * in the Proper of the Season, in one table at its end ("Commemorationes
+    Feriarum"): by season and week, each weekday's antiphon at Lauds and at
+    Vespers, then the week's versicle and prayer once, where most of its
+    weekdays share them; a weekday's own versicle and prayer under it where
+    it has its own (Lent, the Ember days), a date's texts (17-23 December,
+    the O antiphons) in a row of its own; before 1960, where a feast reads
+    the feria's first lesson as its last, a line saying so, with its page.
+    Everything in full: nothing said is looked for elsewhere;
   * in the Proper of the Saints, under each feast that can meet one, a note
     naming the Hours (and the lesson at Matins) and, for each week the feast
-    can fall in, the page of that week's ferias' commemorations.
+    can fall in, the page of that week in the table (and of a date's row,
+    where the feast's date is one).
 
 apply() does both, from gather(), before the references are made; prune(),
 from finish(), keeps a volume's notes to the pages it prints itself.
 """
 
+import collections
 import copy
 import re
 
 import dooffice
 import doordo
 
-GROUP = ("Pro commemoratione Feriæ", "For the commemoration of the feria")
 HOURS = {"Laudes": ("Ad Laudes", "At Lauds"), "Vespera": ("Ad Vesperas", "At Vespers")}
 MONTHS_LA = ("Januarii", "Februarii", "Martii", "Aprilis", "Maii", "Junii", "Julii", "Augusti",
              "Septembris", "Octobris", "Novembris", "Decembris")
@@ -161,10 +162,70 @@ def _hours_words(hours, english, lessons=()):
     return ("at " if english else "ad ") + ", ".join(words[:-1]) + (" and " if english else " et ") + words[-1]
 
 
+TABLE_KEY = "feriae-tabula"
+TABLE_TITLE = ("Commemorationes Feriarum", "The commemorations of the ferias")
+# The seasons the table is divided by, from the week's file: (stem, Latin, English).
+SEASONS = ((r"Adv", "Tempore Adventus", "In Advent"),
+           (r"Quadp3|Quad[1-4]", "Tempore Quadragesimæ", "In Lent"),
+           (r"Quad[56]", "Tempore Passionis", "In Passiontide"),
+           (r"Pasc", "Tempore Paschali", "In Paschaltide"),
+           (r"0\d\d|Pent", "Post Pentecosten", "After Pentecost"))
+PER_WEEK = ("per hebdomadam", "through the week")
+
+
+def _week_of(file):
+    """"Tempora/Adv3" for "TemporaM/Adv3-4" (and "Tempora/Adv1-1o", the 1570
+    variants; "Tempora/093" for an Ember day of September), or None."""
+    m = re.match(r"^(.*/[^/-]+)-\d", _norm(file))
+    return m.group(1) if m else None
+
+
+def _season(week):
+    stem = week.split("/")[-1]
+    return next(((la, en) for pat, la, en in SEASONS if re.match(pat, stem)), ("", ""))
+
+
+def _dated(dates):
+    """A text said on its dates (17-23 December: the O antiphons), not the feria's own."""
+    return bool(dates) and all("12-17" <= d <= "12-23" for d in dates)
+
+
+def _split(col):
+    """A commemoration's column, as (antiphon lines, versicle lines, prayer lines):
+    the antiphon "Ant. ...", the versicle and response, the prayer from
+    "Orémus" (its conclusion and Amen with it)."""
+    ant, vers, prayer = [], [], []
+    rest = False
+    for line in col:
+        t = line.text.strip()
+        if line.is_blank or line.is_heading:
+            continue
+        if rest or re.match(r"^(Orémus|Oremus|Let us pray)\b", t):
+            rest = True
+            prayer.append(line)
+        elif t.startswith(("℣", "℟", "V.", "R.")):
+            vers.append(line)
+        else:
+            ant.append(line)
+    return ant, vers, prayer
+
+
+def _sig(section):
+    """The versicle and prayer of a commemoration, as compared in its week."""
+    return tuple(tuple(l.text for l in _split(col)[1] + _split(col)[2]) for col in section.columns)
+
+
+def _prefixed(prefix, line):
+    """ "Ad Laudes. " in red before a line of the commemoration (its "Ant. ...")."""
+    new = copy.copy(line)
+    new.runs = [dooffice.Run(text=prefix + " ", red=True, italic=True)] + list(line.runs)
+    return new
+
+
 def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
-    """Print the ferias' commemorations in the Proper of the Season and the
-    notes in the Proper of the Saints. (ferias given a commemoration, feasts
-    given a note)."""
+    """Print the ferias' commemorations in one table at the end of the Proper
+    of the Season, and the notes in the Proper of the Saints. (ferias in the
+    table, feasts given a note)."""
     import dobreviary  # its line and heading makers (it imports this module)
 
     data = _data(dump)
@@ -172,98 +233,173 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
     if not (ferias or saints):
         return 0, 0
     english = (lang1_is_english, lang2_is_english)
+    ncols = 2 if two else 1
 
     def pick(la, en, c):
         return en if english[c] else la
 
-    season = {o.file: o for o in offices if o.part.key == "tempora" and o.file}
-    printed = {}  # feria file -> its office, where its commemoration is printed
+    season = [o for o in offices if o.part.key == "tempora"]
+    by_file = {o.file: o for o in season if o.file}
+    order = {o.file: i for i, o in enumerate(season)}
     # The ferias whose first lesson a feast reads as its last (before 1960):
     # feria file -> the numbers of that lesson in the feasts.
     lesson_of = {}
     for e in saints.values():
         for f, n in (e.get("lesson") or {}).items():
             lesson_of.setdefault(f, set()).add(n)
-    for f, e in sorted(ferias.items()):
-        o = season.get(_norm(f))
+
+    # Each feria's commemoration, read: {feria: (its office, {hour: [(section, dates)]})}.
+    parsed = {}
+    for f, e in ferias.items():
+        o = by_file.get(_norm(f))
         if o is None:
             continue
-        hour = dooffice.Hour(key=GROUP[1] if lang2_is_english else GROUP[0], heading=GROUP[0])
-        hour.group = "X"  # the Diurnal's (book_offices): Lauds and Vespers
-        hour.feria_block = True
-        # A line of its own first, which carries the label the feasts' notes
-        # give the page of: a section of one line is never referred to.
-        cols = [[_rubric(pick("Quando fit de Festo, Feria commemoratur hoc modo.",
-                              "When a feast is kept, the feria is commemorated thus.", c))]
-                for c in range(2 if two else 1)]
-        cols[0][0].marks = [anchor(f)]
-        head = dooffice.Section(columns=cols)
-        head.as_it_is = True
-        hour.sections.append(head)
-        if f in lesson_of:
-            # At Matins: the feast's last lesson is this feria's first, with
-            # its Gospel, printed with the feria above (its page).
-            label = dobreviary.office_label(o)
-            cols = []
-            for c in range(2 if two else 1):
-                line = _rubric(pick("Lectio %s Festi est Lectio I hujus Feriæ, cum Evangelio",
-                                    "The feast's lesson %s is the first lesson of this feria, with its Gospel",
-                                    c) % _lessons(lesson_of[f], english[c]))
-                line.ref = (label, c)
-                cols.append([dobreviary._heading_line(pick("Ad Matutinum", "At Matins", c)), line])
-            sec = dooffice.Section(columns=cols)
-            sec.as_it_is = True
-            hour.sections.append(sec)
-        for k in ("Laudes", "Vespera"):
-            variants = e.get(k) or []
-            for v in variants:
+        hours = {}
+        for k in HOURS:
+            for v in e.get(k) or []:
                 sec = dobreviary._lines(v["l1"], v["l2"], two, lang2_is_english)
                 if sec is None:
                     continue
                 for col in sec.columns:
                     _strip_first(col)
-                when = [_date_words(v.get("dates") or [], english[c]) if len(variants) > 1 else ""
-                        for c in range(len(sec.columns))]
-                for c, col in enumerate(sec.columns):
-                    name = pick(*HOURS[k], c)
-                    col.insert(0, dobreviary._heading_line(name + (" (%s)" % when[c] if when[c] else "")))
-                sec.feria = True  # its texts printed before become references (shorten)
-                hour.sections.append(sec)
-        if len(hour.sections) > 1:
-            o.hours.append(hour)
-            printed[f] = o
+                hours.setdefault(k, []).append((sec, v.get("dates") or []))
+        if hours or f in lesson_of:
+            parsed[f] = (o, hours)
 
-    # The feasts: a note in their Commemorations.
+    # The table: by season, by week, each weekday's antiphons, the week's
+    # versicle and prayer once (those most of its ferias share, two at least),
+    # a feria's own where it has its own (Lent's prayers), a date's under it.
+    weeks = {}
+    for f in sorted(parsed, key=lambda f: (order.get(parsed[f][0].file, 10 ** 6), f)):
+        weeks.setdefault(_week_of(f), []).append(f)
+    table_hours = []
+    for w, fs in weeks.items():
+        common = {}
+        for k in HOURS:
+            sigs = collections.Counter(_sig(sec) for f in fs for sec, dates in parsed[f][1].get(k, [])
+                                       if not _dated(dates))
+            if sigs and sigs.most_common(1)[0][1] >= 2:
+                common[k] = sigs.most_common(1)[0][0]
+        first = parsed[fs[0]][0]
+        la, en = _week(first, (ferias.get(fs[0], {}).get("title") or [""])[0])
+        la = re.sub(r"^Feria (infra )?", "", la).replace("Hebdomadam", "Hebdomada")
+        en = re.sub(r"^(a weekday|an Ember day|a Rogation day) ", "", en)
+        cols = [[dobreviary._heading_line(pick(la[:1].upper() + la[1:], en[:1].upper() + en[1:], c))]
+                for c in range(ncols)]
+        cols[0][0].marks = [anchor(w + "-tabula")]
+        example = {}
+        for f in fs:
+            o, hours = parsed[f]
+            title = (ferias.get(f, {}).get("title") or [""])[0] or o.title
+            m = _WEEKDAY_LA.match(title)
+            day_la = title if ("Quattuor Temporum" in title or not m) else m.group(0).strip()
+            day_en = doordo.season_english(title) or day_la
+            if "Quattuor Temporum" not in title:
+                day_en = day_en.split(" ")[0] if _WEEKDAY_EN.match(day_en) else day_en
+            variants = [(sec, dates) for k in HOURS for sec, dates in hours.get(k, [])]
+            # A row for the feria's own texts, and one for each date's (17-23
+            # December), each only where the feria has such texts.
+            groups = ([False] if any(not _dated(d) for _s, d in variants) or f in lesson_of else []) + \
+                ([True] if any(_dated(d) for _s, d in variants) else [])
+            for dated in groups:
+                datesets = sorted({tuple(d) for _s, d in variants if _dated(d)}) if dated else [()]
+                for ds in datesets:
+                    for c in range(ncols):
+                        when = " (%s)" % _date_words(list(ds), english[c]) if ds else ""
+                        line = dobreviary._rubric_line(pick(day_la, day_en, c) + when)
+                        if ds and c == 0:
+                            line.marks = [anchor(f + " " + "-".join(ds))]
+                        cols[c].append(line)
+                    if f in lesson_of and not ds:
+                        label = dobreviary.office_label(o)
+                        for c in range(ncols):
+                            line = dobreviary._rubric_line(pick(
+                                "Ad Matutinum: Lectio %s Festi est Lectio I hujus Feriæ",
+                                "At Matins: the feast's lesson %s is the first lesson of this feria", c)
+                                % _lessons(lesson_of[f], english[c]))
+                            line.ref = (label, c)
+                            cols[c].append(line)
+                    for k in HOURS:
+                        for sec, dates in hours.get(k, []):
+                            if (tuple(dates) if _dated(dates) else ()) != ds:
+                                continue
+                            own = _sig(sec) != common.get(k)
+                            if not own:
+                                example.setdefault(k, sec)
+                            for c, col in enumerate(sec.columns[:ncols]):
+                                ant, vers, prayer = _split(col)
+                                name = pick(*HOURS[k], c) + "."
+                                cols[c] += [_prefixed(name, ant[0])] + ant[1:] if ant else []
+                                if own:
+                                    cols[c] += vers + prayer
+        for k in HOURS:
+            if k in common and k in example:
+                for c, col in enumerate(example[k].columns[:ncols]):
+                    _ant, vers, prayer = _split(col)
+                    cols[c].append(dobreviary._rubric_line("%s, %s:" % (pick(*HOURS[k], c), pick(*PER_WEEK, c))))
+                    cols[c] += vers + prayer
+        section = dooffice.Section(columns=cols)
+        section.as_it_is = True  # in full, as it is: the table's point
+        s_la, s_en = _season(w)
+        if not table_hours or table_hours[-1].heading != (s_en if english[0] else s_la):
+            heading = s_en if english[0] else s_la
+            hour = dooffice.Hour(key=s_en if english[1] else s_la, heading=heading)
+            hour.group = "O"  # in both books: the Diurnal's Lauds and Vespers, the Matins book's lesson
+            table_hours.append(hour)
+        table_hours[-1].sections.append(section)
+    if table_hours and season:
+        table = dobreviary.Office(part=season[0].part, key=TABLE_KEY,
+                                  title=pick(*TABLE_TITLE, 0), title2=TABLE_TITLE[0] if english[0] else TABLE_TITLE[1],
+                                  hours=table_hours)
+        offices.insert(offices.index(season[-1]) + 1, table)
+
+    # The feasts: a note in their Commemorations. Each week the feast can meet
+    # is named once, with the page of its place in the table; a date of 17-23
+    # December the feast is kept on, whose antiphons go by the date, beside it
+    # with its own row's.
     noted = 0
-    by_file = {}
+    by_saint = {}
     for o in offices:
         if o.part.key == "sancti" and o.file:
-            by_file.setdefault(o.file, o)
-    order = {o.file: i for i, o in enumerate(offices) if o.part.key == "tempora"}
+            by_saint.setdefault(o.file, o)
     for s, e in sorted(saints.items()):
-        o = by_file.get(_norm(s))
+        o = by_saint.get(_norm(s))
         if o is None:
             continue
-        weeks = {}  # Latin label -> (English, the first feria's file in the book)
+        m = re.search(r"(\d\d-\d\d)", s)
+        day = m.group(1) if m else ""
+        lines = []  # (Latin, English, the label it gives the page of, or None)
+        named = set()
         for f in sorted(e.get("ferias") or [], key=lambda f: (order.get(_norm(f), 10 ** 6), f)):
-            target = printed.get(f)
-            week = _week(target, (ferias.get(f, {}).get("title") or [""])[0] or f.split("/")[-1])
-            if week[0] not in weeks:
-                weeks[week[0]] = (week[1], f if target is not None else None)
-        if not weeks:
+            title = (ferias.get(f, {}).get("title") or [""])[0] or f.split("/")[-1]
+            target = parsed[f][0] if f in parsed else None
+            la, en = _week(target, title)
+            if la not in named:
+                named.add(la)
+                lines.append((la, en, anchor(_week_of(f) + "-tabula") if f in parsed else None))
+            if f in parsed:
+                for k in HOURS:
+                    for _sec, dates in parsed[f][1].get(k, []):
+                        if _dated(dates) and day in dates:
+                            ident = anchor(f + " " + "-".join(dates))
+                            if not any(t == ident for _l, _e, t in lines):
+                                lines.append(("%s (%s)" % (title, _date_words(dates, False)),
+                                              "%s (%s)" % (doordo.season_english(title) or title,
+                                                           _date_words(dates, True)), ident))
+        if not lines:
             continue
         cols = []
-        for c in range(2 if two else 1):
-            lines = [_rubric(pick("Commemoratio Feriæ occurrentis %s, ut in Proprio de Tempore:",
-                                  "The occurring feria is commemorated %s, as in the Proper of the Season:",
-                                  c) % _hours_words(e.get("hours") or ["Laudes"], english[c],
-                                                    set((e.get("lesson") or {}).values())))]
-            for la, (en, target) in weeks.items():
+        for c in range(ncols):
+            col = [_rubric(pick("Commemoratio Feriæ occurrentis %s, ut in Proprio de Tempore:",
+                                "The occurring feria is commemorated %s, as in the Proper of the Season:",
+                                c) % _hours_words(e.get("hours") or ["Laudes"], english[c],
+                                                  set((e.get("lesson") or {}).values())))]
+            for la, en, target in lines:
                 line = _rubric(pick(la, en, c))
                 if target is not None:
-                    line.ref = (anchor(target), c)
-                lines.append(line)
-            cols.append(lines)
+                    line.ref = (target, c)
+                col.append(line)
+            cols.append(col)
         sec = dooffice.Section(columns=cols)
         sec.as_it_is = True  # every feast's note says much the same: each its own
         hour = next((h for h in o.hours if getattr(h, "group", None) == "X"), None)
@@ -276,126 +412,7 @@ def apply(offices, dump, two, lang1_is_english=False, lang2_is_english=False):
             o.hours.insert(at, hour)
         hour.sections.append(sec)
         noted += 1
-    return len(printed), noted
-
-
-def _key(line):
-    """A line's words as compared: without "Ant.", the asterisk, the flex,
-    soft hyphens (the feria's own antiphon at the Benedictus has no "Ant."
-    and, in the Roman books, its commemoration no asterisk)."""
-    t = re.sub(r"^\s*Ant\.\s*", "", line.text.replace("\xad", ""))
-    return " ".join(re.sub(r"[*†‡]", " ", t).split())
-
-
-def _items(col):
-    """A commemoration's parts in one column, as lists of line indices: the
-    antiphon, the versicle with its response, the prayer (the lines after
-    "Orémus", its conclusion and Amen with it)."""
-    items, j, n = [], 0, len(col)
-    while j < n:
-        line = col[j]
-        t = line.text.strip()
-        if line.is_blank or line.is_heading or getattr(line, "ref", None):
-            j += 1
-        elif t.startswith("Ant."):
-            items.append([j])
-            j += 1
-        elif t.startswith(("℣", "V.")):
-            pair = [j] + ([j + 1] if j + 1 < n and col[j + 1].text.strip().startswith(("℟", "R.")) else [])
-            items.append(pair)
-            j = pair[-1] + 1
-        elif re.match(r"^(Orémus|Oremus|Let us pray)\b", t):
-            body = [k for k in range(j + 1, n) if not col[k].is_blank]
-            if body and not any(getattr(col[k], "ref", None) for k in body):
-                items.append(body)
-            break
-        else:
-            j += 1
-    return items
-
-
-def shorten(offices, langs, ids):
-    """The commemorations of the ferias, as printed: each part of one (its
-    antiphon, versicle, prayer) that the book has printed before -- the
-    feria's own antiphon a few lines above, the Sunday's prayer, the season's
-    versicle, an earlier feria's -- becomes its opening words and the page of
-    that first copy, whether or not the book prints its other repeated texts
-    in full. Runs in book order, after the book's own references (finish).
-    How many parts were shortened."""
-    import dobreviary
-
-    where = dobreviary._locators(offices, langs)
-    first = {}  # (column, the line's words) -> (hour, section index, line index)
-    n = 0
-
-    def remember(hour, i):
-        for c, col in enumerate(hour.sections[i].columns):
-            for j, line in enumerate(col):
-                if not (line.is_blank or line.is_heading or getattr(line, "ref", None)):
-                    first.setdefault((c, _key(line)), (hour, i, j))
-
-    for office, hour, i in dobreviary._printed_sections(offices):
-        section = hour.sections[i]
-        if not getattr(section, "feria", False):
-            remember(hour, i)
-            continue
-        cols = [list(col) for col in section.columns]
-        items = [_items(col) for col in cols]
-        if len({len(it) for it in items}) != 1:  # the columns not alike: left as they are
-            remember(hour, i)
-            continue
-        changed = False
-        # Last part first, so that the line indices of the parts before stay.
-        # A section other texts already refer to (the book's own references,
-        # made first, mark its heading) stays as it is: a reader sent to it
-        # must find the text there, not another reference.
-        if any(getattr(l, "marks", None) for col in cols for l in col):
-            remember(hour, i)
-            continue
-        for parts in reversed(list(zip(*items))):
-            # The first copy is the first language's; the other column's is the
-            # same section's line in that language, beside it: else the two
-            # columns could send the reader to two pages (an English versicle
-            # said earlier beside other Latin).
-            src = first.get((0, _key(cols[0][parts[0][0]])))
-            if src is None:
-                continue
-            fh, fi, _fj = src
-            found = [src]
-            for c, part in enumerate(parts[1:], 1):
-                col = fh.sections[fi].columns[c] if c < len(fh.sections[fi].columns) else []
-                key = _key(cols[c][part[0]])
-                j = next((j for j, l in enumerate(col) if not l.is_blank and _key(l) == key), None)
-                found.append((fh, fi, j) if j is not None else None)
-            if not all(found):
-                continue
-            # How far each column's part goes on as the first copy does.
-            same = []
-            for c, (part, (fh, fi, fj)) in enumerate(zip(parts, found)):
-                src = fh.sections[fi].columns[c]
-                k = 0
-                while k < len(part) and fj + k < len(src) and _key(src[fj + k]) == _key(cols[c][part[k]]):
-                    k += 1
-                same.append(k)
-            for c, (part, (fh, fi, fj)) in enumerate(zip(parts, found)):
-                ident = dobreviary._mark(fh, fi, fj, ids, c)
-                ref = dobreviary.dotranslate.with_body(cols[c][part[0]], dobreviary._incipit(cols[c][part[0]]))
-                ref.ref = (ident, c, dobreviary._where(where, fh, fi, c))
-                cols[c][part[0]] = ref
-                for k in reversed(part[1:same[c]]):  # the rest of what was printed before
-                    del cols[c][k]
-            changed = True
-            n += 1
-        if changed:
-            # The blank line after a part said by reference goes too: the parts
-            # are a line each now (one printed in full keeps its space).
-            cols = [[l for j, l in enumerate(col)
-                     if not (l.is_blank and j and getattr(col[j - 1], "ref", None))] for col in cols]
-            new = copy.copy(section)
-            new.columns = cols
-            hour.sections[i] = new
-        remember(hour, i)
-    return n
+    return len(parsed), noted
 
 
 def prune(offices):

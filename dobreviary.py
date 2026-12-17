@@ -1976,9 +1976,6 @@ def finish(offices, parts, lang1, lang2, references=True, responsories=None, fam
         cross_reference(offices, (lang1, lang2), matins_responsory if responsories else None)
     elif responsories is False:
         cross_reference(offices, (lang1, lang2), lambda hour, section: not matins_responsory(hour, section))
-    # The ferias' commemorations: what they repeat by reference, whatever
-    # `references` says (markers "ref300000" on, apart from the others').
-    doferiae.shorten(offices, tuple(dooffice.family(l) for l in (lang1, lang2)), iter(range(300000, 10 ** 9)))
     run_in_headings(offices)
     anchor_rests(offices)
     anchor_calendar(offices)
@@ -2608,7 +2605,7 @@ HEAD_SHORT = {
 }
 # An English book's hours.
 HOUR_EN = {la: en for _o, la, en in GROUPS.values()}
-HOUR_EN.update({doferiae.GROUP[0]: doferiae.GROUP[1], "Ad Vesperas": "At Vespers", "Ad Laudes II": "At Lauds (II)", "De hymnis": "The Hymns",
+HOUR_EN.update({"Ad Vesperas": "At Vespers", "Ad Laudes II": "At Lauds (II)", "De hymnis": "The Hymns",
                 "Ad Missam": "At Mass", "Ad Nonam": "At None"})
 HOUR_SHORT = {
     "Latin": {"In I Vesperis": "in I Vesp.", "Ad Matutinum": "ad Mat.", "Ad Laudes": "ad Laud.",
