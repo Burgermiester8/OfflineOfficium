@@ -2251,6 +2251,22 @@ first, where its office begins. `tools/audit_references.py` checks each note:
 the name is a heading on that page, or (a Common within its family) a red
 label on that page or the 25 after it.
 
+In the second language the name is the translation under the heading, which
+the audit finds among the page's centred text: a row whose words run over the
+middle of the page, or leave less than 0.45em there (a column's words keep
+the gutter's width apart). On a small page the note under a title can be
+justified from margin to margin, and its stretched word space at the middle
+was wider than that: in the Monastic 1963 diurnal at Half letter, Bookman 10
+pt, the Conversion of St Paul's *The rest as in: Commemoration of St. Paul
+the Apostle, p. 287* was reported as not headed there, though June 30's
+heading and its translation are on that page (4.7 pt at the middle, against
+the gutter's 11, never under 8.4 with a comma hanging into it). A row now
+counts as centred too where its gap is under 0.6 of the page's own gutter
+(the commonest gap of its full lines, if three rows and more agree). The
+book was right; in that diurnal the notes found and verified went from 376 of
+377 to 380 of 380, and in the 1960 and Monastic 1963 Propers and Common at
+Letter the audit's report is unchanged (634 and 382 notes, all verified).
+
 ### The Office of the Dead
 
 A part of its own, *Officium Defunctorum — Office of the Dead*, after the

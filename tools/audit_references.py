@@ -196,16 +196,30 @@ def columns(page):
             else:
                 rows.append([c, [s]])
         words = [w for w in page.get_text("words") if w[4].strip()]
+        inks = []
         for _c, row in rows:
             top, foot = min(s["bbox"][1] for s in row), max(s["bbox"][3] for s in row)
             ink = [(w[0], w[2]) for w in words if top <= (w[1] + w[3]) / 2 <= foot]
+            inks.append((row, ink, [x1 for _x0, x1 in ink if x1 <= mid], [x0 for x0, _x1 in ink if x0 >= mid]))
+        # The page's own gutter: the commonest gap at the middle of its rows.
+        # A note under a title wide enough to be justified from margin to
+        # margin (a small page, a long "Cetera ut in") leaves a stretched
+        # word's space there, more than 0.45em but well under the gutter
+        # (Half letter, Bookman 10 pt: 4.7 pt against 11, and never under 8.4
+        # with a comma hanging into it).
+        # Only full lines' gaps count (under 2em: a short line leaves any gap
+        # at all), and only a gap that three rows and more agree on.
+        gaps = collections.Counter(round(2 * (min(starts) - max(ends))) / 2 for row, _i, ends, starts in inks
+                                   if ends and starts
+                                   and min(starts) - max(ends) < 2 * max(s["size"] for s in row))
+        common = gaps.most_common(1)
+        gutter = common[0][0] if common and common[0][1] >= 3 else 0
+        for row, ink, ends, starts in inks:
             size = max(s["size"] for s in row)
-            ends = [x1 for _x0, x1 in ink if x1 <= mid]
-            starts = [x0 for x0, _x1 in ink if x0 >= mid]
             if any(x0 < mid < x1 for x0, x1 in ink) \
                     or (ends and max(ends) > mid - 0.18 * size) \
                     or (starts and min(starts) < mid + 0.18 * size) \
-                    or (ends and starts and min(starts) - max(ends) < 0.45 * size):
+                    or (ends and starts and min(starts) - max(ends) < max(0.45 * size, 0.6 * gutter)):
                 centred_spans.update(id(s) for s in row)
     mids = []  # (top, foot, left, text) of the centred spans
     for bi, b in enumerate(blocks):
