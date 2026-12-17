@@ -27,11 +27,14 @@ not grow by much.
    One turn from the feast to everything said.
 2. **Terce, Sext and None as monastic diurnals print them**: under Sunday,
    under Monday, and once *per hebdomadam* for Tuesday to Saturday.
-3. **Each Hour's frame in the Psalter**: the opening, Psalm 66 at Lauds, the
-   Benedictus and the Magnificat, printed with each day's Hours, so that a
-   weekday's Lauds or Vespers is the Psalter and the Proper's prayer alone.
-   The conclusion only in the Ordinary and with Sunday's Hours (the user:
-   the closing versicles are memorised as quickly as the Pater noster).
+3. **Each Hour's frame in the Psalter**: the opening line, the Little
+   Hours' hymns, Psalm 66 at Lauds, the Benedictus and the Magnificat,
+   printed with each day's Hours, so that a weekday's Lauds or Vespers is the
+   Psalter and the Proper's prayer alone. The conclusion only in the Ordinary
+   and with Sunday's Hours (the user: the closing versicles are memorised as
+   quickly as the Pater noster).
+4. **The Ember days findable in the Proper of the Season**: September's
+   under their own names, and a list of all four.
 
 ## Non-goals
 
@@ -127,13 +130,44 @@ goal 3):
 ### 3. The frames in the Psalter
 
 - Into each day's Hours in the Psalter, from the Ordinary's own sections:
-  the opening (*Incipit*) at the head of each Hour; at Lauds, Psalm 66 after
-  it; at Lauds and Vespers the Gospel canticle (Benedictus, Magnificat) after
-  the day's antiphon for it.
+- **The opening, by its first line** (the user's answer): every Hour opens
+  with the one line *℣. Deus in adiutórium meum inténde…* (*℣. O God, come
+  to my assistance…*), as the Farnborough Abbey Diurnal prints it, the rest
+  known by heart, as the Pater noster is given by its first words; the full
+  opening stays in the Ordinary.
+- **The Little Hours' fixed hymns** (the user's answer): at Prime (*Iam
+  lucis*), Terce, Sext and None (*Nunc Sancte*, *Rector potens*, *Rerum
+  Deus*), straight after that line, from the Ordinary, where the day's Hour
+  has no hymn of its own; so Terce, Sext and None per hebdomadam are whole in
+  one place.
+- At Lauds, Psalm 66 after the opening line; at Lauds and Vespers the Gospel
+  canticle (Benedictus, Magnificat) after the day's antiphon for it.
 - The conclusion (*Conclusio*) with Sunday's Hours only (and in the Ordinary,
   where it is).
 - Printed in full whatever the references setting (the copies are the point);
   the Ordinary keeps its own.
+
+### 4. The Ember days in the Proper of the Season
+
+The scan found the Ember days of Advent, Lent and Pentecost printed under
+their names (*Feria IV Quattuor Temporum Adventus* ...), but those of
+September only under their month's week (*Hebdomada III Septembris —
+Feria IV*), which is how the data names the monthly files (Tempora/093-3):
+nothing in the book calls them Ember days. (My call, as the user left the
+place to me:)
+
+- **Their own names:** the three offices of the third week of September
+  that are the Ember days (their rank names them *Quattuor Temporum
+  Septembris*) are titled so, *Feria IV Quattuor Temporum Septembris* /
+  *Ember Wednesday of September*, and so the Friday and Saturday, where they
+  stand; the contents and bookmarks follow.
+- **A list at the head of the Proper of the Season**, before the First
+  Sunday of Advent: *Quattuor Tempora* / *The Ember days*, four lines, each
+  when they fall and the page of the first: in Advent, the Wednesday, Friday
+  and Saturday after the Third Sunday; in Lent, after the First Sunday; at
+  Pentecost, in its octave; in September, in the third week of September (as
+  the engine counts its weeks: `monthday`, the Sunday on or nearest the 1st
+  its first). A few lines, no page of its own.
 
 ## Left to the builder
 
@@ -145,6 +179,13 @@ goal 3):
 - Measuring the pages each goal adds or saves on the user's settings, and
   recording them in the README.
 
-## Open questions for the user
+## Settled with the user
 
-(See the message that brought this document.)
+- The opening at every Hour, by its first line only, the Little Hours' hymn
+  straight after it.
+- The Little Hours' hymns in the Psalter.
+- The calls above (the table's place, full texts in it, what it replaces,
+  the merging only where identical, the frames copied in full, measuring the
+  whole book before and after) accepted as they stand.
+- The Ember days listed in the Proper of the Season, the place left to the
+  builder (section 4).
