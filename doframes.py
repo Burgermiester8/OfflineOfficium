@@ -28,10 +28,12 @@ HYMNED = ("Prima", "Tertia", "Sexta", "Nona")
 CANTICLE = {"Laudes": "Canticum: Benedictus", "Vespera": "Canticum: Magnificat"}
 
 
-def _head(section):
-    """A section's heading text (its first line's, when that is a heading or rubric)."""
-    col = section.columns[0] if section.columns else []
-    return col[0].text.strip() if col and (col[0].is_heading or col[0].is_rubric) else ""
+def _heads(section):
+    """A section's heading texts, one a column (its first line's, when that is a
+    heading or rubric): the Latin's is in the second column of a book with
+    English first ("Incipit" beside "Start")."""
+    return [col[0].text.strip() for col in section.columns
+            if col and (col[0].is_heading or col[0].is_rubric)]
 
 
 def _copy(section, columns=None):
@@ -41,7 +43,7 @@ def _copy(section, columns=None):
 
 
 def _find(sections, start):
-    return next((i for i, s in enumerate(sections) if _head(s).startswith(start)), None)
+    return next((i for i, s in enumerate(sections) if any(h.startswith(start) for h in _heads(s))), None)
 
 
 def add_frames(psalter, ordinary):
@@ -84,7 +86,7 @@ def add_frames(psalter, ordinary):
                 elif text is not None:
                     # No antiphon of the day here (a Sunday's is the Proper's):
                     # the Ordinary's rubric and the canticle, after the chapter.
-                    last = max((n for n, s in enumerate(secs) if _head(s).startswith("Capitulum")),
+                    last = max((n for n, s in enumerate(secs) if any(h.startswith("Capitulum") for h in _heads(s))),
                                default=len(secs) - 1)
                     secs[last + 1:last + 1] = [_copy(frame[k]), _copy(text)]
             if sunday:
@@ -132,8 +134,9 @@ def per_hebdomadam(psalter, part, two, english):
     ncols = 2 if two else 1
     names = ([la for _k, la, _e, _h in merged], [en for _k, _l, en, _h in merged])
     title = ("%s per hebdomadam" % _words(names[0], False), "%s through the week" % _words(names[1], True))
-    first, second = (title[1], title[0]) if english[0] else (title[0], title[1] if english[1] else title[0])
-    new = dobreviary.Office(part=part, key=WEEK_KEY, title=first, title2=second,
+    # Latin first, English second, as the Psalter's days are: gather turns
+    # them round for a book with English first.
+    new = dobreviary.Office(part=part, key=WEEK_KEY, title=title[0], title2=title[1],
                             hours=[h for _k, _l, _e, h in merged])
     label = dobreviary.office_label(new)
     keys = {k for k, _l, _e, _h in merged}

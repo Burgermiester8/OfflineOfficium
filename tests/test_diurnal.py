@@ -194,5 +194,16 @@ class Table(unittest.TestCase):
         self.assertEqual(note_refs(offs), [])
 
 
+class EnglishFirst(unittest.TestCase):  # Review Focus 5
+    def test_english_first_columns(self):
+        offs = gathered("Monastic - 1963", "English-Coverdale", "Latin", ["tempora", "psalterium", "ordinarium"])
+        first = [l.text for s in hour(office(offs, "psalter-1"), "Laudes").sections[:1] for l in s.columns[0]]
+        self.assertTrue(first[0].startswith("℣. O God"), first)
+        self.assertEqual(office(offs, "quattuor-tempora").title, "The Ember days")
+        self.assertEqual(office(offs, "feriae-tabula").title, "The commemorations of the ferias")
+        self.assertEqual(office(offs, "Tempora/093-3").title, "Ember Wednesday of September")
+        self.assertEqual(office(offs, "psalter-hebdomada").title, "Terce, Sext and None through the week")
+
+
 if __name__ == "__main__":
     unittest.main()
