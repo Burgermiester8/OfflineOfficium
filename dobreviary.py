@@ -40,6 +40,7 @@ import dooffice
 import dopdf
 import doindex
 import dointro
+import doferiae
 import doindulgences
 import doordo
 import dopsalter
@@ -1693,16 +1694,31 @@ def office_rows(office):
 # running it
 
 
+FERIAE_WINDOWS = ("adv", "lent1", "lent2", "lent3", "rog", "sept")  # engine_dump.pl --windows
+
+
 def dump_part(part, version, lang1, lang2, perl, dumper, horas_dir, workdir, cancelled=None,
-              only=None, perl_libs=()):
-    out = os.path.join(workdir, "%s.json" % part)
+              only=None, perl_libs=(), window=None):
+    if part == "feriae" and window is None:
+        # The ferias' commemorations: 2,000 days and more asked of the engine,
+        # the longest of the parts by far, so asked in its windows of the year
+        # at once (Advent, Lent in three, the Rogations, September) and put
+        # together (Monastic 1963: 29 s one after another, 17 s at once).
+        with concurrent.futures.ThreadPoolExecutor(len(FERIAE_WINDOWS)) as pool:
+            got = list(pool.map(lambda w: dump_part(part, version, lang1, lang2, perl, dumper, horas_dir,
+                                                    workdir, cancelled, only, perl_libs, w),
+                                FERIAE_WINDOWS))
+        return doferiae.merge(got)
+    out = os.path.join(workdir, "%s%s.json" % (part, "-" + window if window else ""))
     p = docgi.perl_path  # plain ASCII: Perl cannot open a path with an accent in it
     cmd = [p(perl)] + [a for lib in perl_libs for a in ("-I", p(lib))] +         [p(dumper), "--horas", p(horas_dir), "--version", version,
            "--lang1", lang1, "--lang2", lang2, "--part", part, "--out", p(out)]
-    if only and part not in ("fixed", "ordo"):  # the fixed texts are never restricted
+    if only and part not in ("fixed", "ordo", "feriae"):  # the fixed texts are never restricted
         cmd += ["--only", ",".join(only)]
     if part == "ordo":
         cmd += ["--year", str(ORDO_YEAR or doordo.default_year())]
+    if window:
+        cmd += ["--windows", window]
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags)
     while True:
@@ -1759,6 +1775,8 @@ def needed_dumps(parts):
         need.append("missa")
     if "ordo" in parts:
         need.append("ordo")  # the year's days, as the engine's Ordo gives them
+    if "tempora" in parts or "sancti" in parts:
+        need.append("feriae")  # the commemorations of the ferias (doferiae.py)
     return list(dict.fromkeys(need))
 
 
@@ -1883,6 +1901,9 @@ def gather(parts, version, lang1, lang2, dumps, renders, alternatives=True, cust
     if "ordinarium" in parts:
         dopsalter.invitatory_table(offices, dumped_part("commune") if dumps.get("commune") else [], english,
                                    renders)
+    # The ferias' commemorations, in the Proper of the Season, and the notes
+    # of the feasts that make them, in the Proper of the Saints.
+    doferiae.apply(offices, dumps.get("feriae"), two, english1, dooffice.family(lang2) == "English")
     if english1:  # the hours named in English too
         for o in offices:
             for h in o.hours:
@@ -1937,11 +1958,15 @@ def finish(offices, parts, lang1, lang2, references=True, responsories=None, fam
     the responsories of Matins whatever `references` says -- True in full
     after every lesson, False by reference to the page of the first; None as
     the other texts."""
+    doferiae.prune(offices)  # the notes' pages, in this book or volume only
     shorten_offices(offices, keep_first="ordinarium" not in parts)
     if references:
         cross_reference(offices, (lang1, lang2), matins_responsory if responsories else None)
     elif responsories is False:
         cross_reference(offices, (lang1, lang2), lambda hour, section: not matins_responsory(hour, section))
+    # The ferias' commemorations: what they repeat by reference, whatever
+    # `references` says (markers "ref300000" on, apart from the others').
+    doferiae.shorten(offices, tuple(dooffice.family(l) for l in (lang1, lang2)), iter(range(300000, 10 ** 9)))
     run_in_headings(offices)
     anchor_rests(offices)
     anchor_calendar(offices)
@@ -2531,7 +2556,13 @@ def cross_reference(offices, langs=("Latin", "English"), keep=None):
     _unshare(offices)
     ids = iter(range(10 ** 9))
     where = _locators(offices, langs)
-    keep = keep or (lambda hour, section: False)
+    # A section made to be printed as it is (a feast's note of the feria it
+    # commemorates, the same words in many feasts) is never a reference.
+    given = keep or (lambda hour, section: False)
+
+    def keep(hour, section):
+        return getattr(section, "as_it_is", False) or given(hour, section)
+
     return (_whole_references(offices, ids, where, keep)
             + _partial_references(offices, ids, langs, where, keep))
 
@@ -2565,7 +2596,7 @@ HEAD_SHORT = {
 }
 # An English book's hours.
 HOUR_EN = {la: en for _o, la, en in GROUPS.values()}
-HOUR_EN.update({"Ad Vesperas": "At Vespers", "Ad Laudes II": "At Lauds (II)", "De hymnis": "The Hymns",
+HOUR_EN.update({doferiae.GROUP[0]: doferiae.GROUP[1], "Ad Vesperas": "At Vespers", "Ad Laudes II": "At Lauds (II)", "De hymnis": "The Hymns",
                 "Ad Missam": "At Mass", "Ad Nonam": "At None"})
 HOUR_SHORT = {
     "Latin": {"In I Vesperis": "in I Vesp.", "Ad Matutinum": "ad Mat.", "Ad Laudes": "ad Laud.",

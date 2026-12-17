@@ -2493,6 +2493,112 @@ printed, in four books (1960 Latin and English, 1960 English first, Monastic
 The references audit found nothing in the last (2,554 of 2,554), nor the
 audit of the two sides in the first (91 right-hand pages).
 
+### The commemoration of the feria
+
+A feast kept on a privileged feria (of Advent, of Lent, an Ember day, a
+Rogation day, a vigil of the Season) commemorates the feria: at Lauds, and at
+Vespers as the version's rubrics have it, with the feria's antiphon, the
+season's versicle and the feria's prayer, often its Sunday's; before 1960, in
+Lent, its last lesson at Matins is the feria's first, with its Gospel. On
+3 December in the 1960 office, St Francis Xavier commemorates *Feria V infra
+Hebdomadam I Adventus* (or whichever weekday of that week it is).
+
+Which feasts do, and on which ferias, changes from year to year, and the rules
+differ from version to version; so the engine says it (`engine_dump.pl --part
+feriae`, `doferiae.py`). For every date of 1900-2099 that falls on a weekday
+of Advent, of Lent from Ash Wednesday, of the Ember days of September, of the
+Rogations or a vigil of the Season, its occurrence is asked once for each
+date, week and weekday, as its Ordo does: the
+feast that wins, and the feria it commemorates (the version's own file:
+*Adv1-1o* in 1570, *Quad5-5Feria* in the monastic books; the Ember days of
+September, which the engine names by their week after Pentecost, as the
+September file the book prints, *093-3*). Whether the feria is
+commemorated at Vespers too is what the engine's `concurrence` leaves of the
+day's commemorations: not on the Ember days of September or the Rogations
+(*ad Laudes tantum*), nor on a Saturday whose Vespers are the Sunday's. The
+text is the engine's own `getcommemoratio`, at Lauds and at Vespers, asked on
+a day that commemorates that feria with the day's own occurrence set again
+(concurrence looks to the next day: on the Saturday before Passion Sunday it
+gave Passiontide's versicle, *Éripe me*, where Lauds say Lent's, *Ángelis
+suis*), and on each of 17-23 December apart, whose O antiphons go by the date;
+the lesson at Matins is its own `precedence` and `lectio`, which head it
+*Commemoratio Feriae*. The dates are asked in six windows of the year at once
+(Advent, Lent in three, the Rogations, September) and put together, which
+gives the same answer as one process asking all of them (compared in four
+versions: no difference).
+
+The book prints it twice:
+
+- **In the Proper of the Season**, at the end of each feria a feast can meet,
+  *Pro commemoratione Feriæ*: a line saying what it is for, then (before
+  1960, where a feast reads its lesson) *Ad Matutinum: Lectio IX Festi est
+  Lectio I hujus Feriæ, cum Evangelio*, with the page of the feria; then *Ad
+  Laudes* and *Ad Vesperas*, each part (antiphon, versicle, prayer) by its
+  first words and the page where the book first prints it: the antiphon the
+  feria's own *Ad Benedictus* a few lines above, the prayer the Sunday's, the
+  versicle the first feria's that prints it in full (*Excita, quǽsumus,
+  Dómine… Orat., pag. 2*). Only a part the book has not printed before is
+  given in full. Where the date changes the text (17-23 December), each is
+  given with its dates.
+
+  This is so whether the book prints its other repeated texts in full or not
+  (`doferiae.shorten`, after the book's own references): the commemorations
+  are the same few texts over and over. It reads each commemoration's parts
+  in book order and takes as the first copy the first language's earlier
+  line, and the other language's line beside it in that section (else the
+  two columns could name two pages; where it is not there, the part stays in
+  full). In the Monastic 1963 diurnal at the user's settings (Half letter,
+  Bookman Old Style 10 pt, spacing 80%, every text in full), the
+  commemorations' lines in the Latin column went from 637 to 406, 292 parts
+  by reference, and the book from 936 pages to 920 (the Proper of the Season
+  223 to 207); the references audit verified all 584 references. With the
+  book's own references on, a commemoration they have already made the first
+  copy of another (17-23 December, where one feria's antiphons are the next
+  one's) is left whole, or the next would be sent to a reference: the 1960
+  Propers 1,284 pages to 1,279, all 3,884 references verified.
+- **In the Proper of the Saints**, in each such feast's *Commemorationes*, a
+  note: *Commemoratio Feriæ occurrentis ad Laudes et Vesperas, ut in Proprio
+  de Tempore*, with the lesson at Matins where there is one, and a line for
+  each week the feast can fall in (*Feria infra Hebdomadam I Adventus, pag.
+  7*), the page of that week's first commemoration: the ferias of a week stand
+  together. The note is never itself turned into a reference (many feasts say
+  much the same); the commemoration's label is fixed (`fer-Tempora-Adv1-1`),
+  set on a line of its own that no reference replaces.
+
+Measured, the engine's answer for each version (feasts with a note; ferias
+given a commemoration): Tridentine 1570 27, 58; 1888 78, 59; 1906 82, 59;
+Divino Afflatu 1939 85, 59; 1954 86, 59; 1955 63, 57; 1960 16, 56; 1960 USA
+26, 56; Monastic 1617 38, 58; 1930 29, 58; 1963 12, 56; Barroux 16, 57;
+Cistercian 1951 26, 58; Altovadensis 29, 58; Dominican 1962 37, 56. In 1960
+the ferias of Lent outrank the feasts of the third class (St Casimir, kept in
+Lent in 1954 with the feria commemorated, is himself the commemoration), and
+the Ember days of Advent St Eusebius on 16 December: he meets them only as
+the commemoration, and they are not among the ferias his note's weeks give.
+
+The time: each version asks the engine some 2,500 to 3,000 times (the days,
+then the lessons at Matins). One process asking all of it took 52 s for 1960
+and 81-143 s for the monastic books (all fifteen versions, four at once, the
+processor at 1.2 GHz); in the book's six windows at once, Monastic 1963 took
+17 s against 29 one after another. In a whole book it is read beside the
+other parts, and adds to the reading of the text, measured four times each:
+1960 7-20 s, Monastic 1963 31-40 s. The window's estimate counts 10 s and 35
+s (`pdfdialog.read_seconds`).
+
+A volume is finished and set on its own, its references to its own pages
+only: a feast's note gives the page of a week's commemoration where the same
+volume prints it, and names the week without a page where another does
+(`doferiae.prune`). In the 1960 Propers in two volumes, the second's notes on
+St Andrew and St Bibiana name the first week of Advent, printed in the first.
+
+Checked, from the printed pages: 1960, the two Propers (1,284 pages): 16 notes
+and their 38 week lines, each page holding that week's commemoration; Divino
+Afflatu 1954 (1,394 pages): 85 notes, 210 week lines and 39 lines at Matins,
+each page holding the commemoration or the feria's *Lectio I*; Monastic 1963
+(1,191 pages): 12 notes, 39 week lines; the 1960 Propers in two volumes (668
+and 722 pages): 15 and 3 notes. The references audit found nothing in any
+(3,458, 3,674, 4,522, 1,452 and 2,036 references), nor the audit of the two
+sides in the 1960 book (631 right-hand pages).
+
 ### The Psalter's running head in both languages
 
 The Psalter's head named the day in the first language, *Psalterium · Feria

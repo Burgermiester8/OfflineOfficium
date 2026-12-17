@@ -28,7 +28,8 @@ is long, so search it rather than reading it whole.
   Ordinary, Psalter, seasons and Calendar; `dotables.py` its Tables (the
   moveable feasts, Occurrence, Concurrence, the epacts); `doordo.py` its Ordo of
   one year (the engine's own, with pages); `doindex.py` its indexes (psalms,
-  hymns, feasts); `dointro.py` its introduction; `doindulgences.py` its part on indulgences; `dovolumes.py` the volumes;
+  hymns, feasts); `dointro.py` its introduction; `doindulgences.py` its part on indulgences; `doferiae.py` the
+  commemorations of the ferias (in the Season, noted in the Saints); `dovolumes.py` the volumes;
   `dotranslate.py` with `translations-en.json`, the English the data lacks
 - `doupdate.py` updates from the GitHub releases (Ed25519-signed)
 - `datafixes.py` with `data-fixes.txt`: corrections to the upstream texts;

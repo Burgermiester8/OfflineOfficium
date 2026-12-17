@@ -733,6 +733,7 @@ my @items =
   : $opt{part} eq 'missa'   ? missa_files()
   : $opt{part} eq 'canticles' ? ()
   : $opt{part} eq 'ordo'    ? ()
+  : $opt{part} eq 'feriae'  ? ()
   : die "unknown part $opt{part}\n";
 if ($opt{only} && $opt{part} ne 'canticles') {
   my %only = map { $_ => 1 } split /,/, $opt{only};
@@ -768,12 +769,11 @@ sub ordo_title {
   return $t =~ s/^\s+|\s+$//gr;
 }
 
-sub ordo_day {
+# The day's office and its commemorations, as the engine finds them for its
+# Lauds: occurrence() alone (concurrence() then looks to the next day).
+sub day_occurrence {
   my ($date) = @_;
-  our ($day, $month, $year, %scriptura, @commemoentries, $dioecesis);
-  our ($winner, $commemoratio, $commemoratio1, $commune, $scriptura);
-  our (%winner, %commemoratio, %commemoratio1, %commune);
-  our ($C10, $rank, $hora, $dayofweek);
+  our ($day, $month, $year, @commemoentries, $dioecesis, $winner, %winner, $C10, $dayofweek);
   $dioecesis ||= 'Generale';
   ($month, $day, $year) = split('-', $date);
   $dayofweek = day_of_week($day, $month, $year);
@@ -782,6 +782,15 @@ sub ordo_day {
   $C10 = 'C10';
   occurrence($day, $month, $year, $version, $dioecesis, 0);
   %winner = %{officestring($lang1, $winner, 0)};
+}
+
+sub ordo_day {
+  my ($date) = @_;
+  our ($day, $month, $year, %scriptura, @commemoentries, $dioecesis);
+  our ($winner, $commemoratio, $commemoratio1, $commune, $scriptura);
+  our (%winner, %commemoratio, %commemoratio1, %commune);
+  our ($C10, $rank, $hora, $dayofweek);
+  day_occurrence($date);
   my ($h1, $h2) = split(/\s*~\s*/, setheadline());
   my %e = (date => sprintf('%04d-%02d-%02d', $year, $month, $day), dow => $dayofweek,
            file => $winner =~ s/\.txt$//r, title => [$h1, ordo_title($lang2, $winner) || $h1],
@@ -837,6 +846,167 @@ if ($opt{part} eq 'ordo') {
   }
   print STDERR "\n" if $opt{progress};
   push @offices, { key => "ordo-$y", file => '', title => ['', ''], year => $y, days => \@days };
+}
+# The commemorations of the ferias (--part feriae): a feast kept on a
+# privileged feria (of Advent, of Lent, an Ember day, a Rogation day, a vigil
+# of the Season) commemorates the feria, with the feria's antiphon, the
+# season's versicle and the feria's prayer (often its Sunday's). Which feasts
+# do, and what each feria's commemoration is, the engine says: occurrence()
+# for the day, as the Ordo above, and getcommemoratio() for the text at Lauds
+# and at Vespers. A feast's date falls on other ferias from year to year, so
+# the years 1900-2099 are walked; occurrence is asked once for each date, week
+# and (where it differs) weekday, and the other years are counted from it.
+sub feria_text {
+  my ($file, $ind, $lang) = @_;
+  our ($hora, $vespera, $rule, %winner);
+  local $hora = $ind == 2 ? 'Laudes' : 'Vespera';
+  local $vespera = $ind == 2 ? 0 : 3;
+  local $rule = $winner{Rule} // '';
+  my $t = eval { getcommemoratio("$file.txt", $ind, $lang) } // '';
+  return '' unless $t =~ /\S/;
+  return display(eval { resolve_refs(for_book($t, $lang), $lang) } // '', $lang);
+}
+
+# At Matins, before 1960: the last lesson of a feast that commemorates a
+# feria may be the feria's (its first, with its Gospel), headed "Commemoratio
+# Feriae" (Psalterium/Comment.txt [Lectio]). The engine's own precedence()
+# and lectio() for the day say whether: the number of that lesson, or 0.
+sub feria_lesson {
+  my ($date) = @_;
+  our ($hora, %winner, $version);
+  return 0 if $version =~ /196/;
+  local $hora = 'Matutinum';
+  return 0 unless eval { precedence($date); 1 };
+  my $r = $winner{Rule} // '';
+  my $n = $r =~ /12 lectiones/i ? 12 : $r =~ /9 lectiones/i ? 9 : 3;
+  my $t = eval { lectio($n, 'Latin') } // '';
+  return $t =~ /Commemoratio Feriae/ ? $n : 0;
+}
+
+if ($opt{part} eq 'feriae') {
+  our ($day, $month, $year);
+  my (%sample, %saints, %ferias, %text_of);
+  # The dates that can fall on a privileged feria: Advent; Lent from Ash
+  # Wednesday (in three parts); the Rogations and the vigils of Ascension and
+  # Pentecost; the Ember days of September. --windows names some of them, so
+  # that the builder can ask in several processes at once (dobreviary).
+  my %windows = (adv => [[11, 26, 12, 24]], lent1 => [[2, 3, 2, 29]], lent2 => [[3, 1, 3, 20]],
+                 lent3 => [[3, 21, 4, 24]], rog => [[4, 26, 6, 13]], sept => [[9, 14, 9, 30]]);
+  my @windows = map { @{$windows{$_} || die "unknown window $_\n"} }
+                split /,/, ($opt{windows} // join(',', sort keys %windows));
+  my ($y0, $y1) = (($opt{years} // '1900-2099') =~ /^(\d+)-(\d+)$/);
+  my $asked = 0;
+  for my $y ($y0 .. $y1) {
+    my $leap = ($y % 4 == 0 && ($y % 100 != 0 || $y % 400 == 0)) ? 1 : 0;
+    for my $w (@windows) {
+      my ($m0, $d0, $m1, $d1) = @$w;
+      for my $m ($m0 .. $m1) {
+        my $len = (31, 28 + $leap, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[$m - 1];
+        my $last = $m == $m1 && $d1 < $len ? $d1 : $len;    # 29 February, in a leap year only
+        for my $d (($m == $m0 ? $d0 : 1) .. $last) {
+          my $dow = day_of_week($d, $m, $y);
+          next unless $dow;    # a Sunday is no feria
+          my $week = getweek($d, $m, $y, 0, 0);
+          next unless $week =~ /^(Adv\d|Quadp3|Quad\d|Pasc[56]|Pent\d+)$/;
+          next if $week =~ /^Pent/ && $m != 9;          # the Ember days of September
+          next if $week eq 'Quadp3' && $dow < 3;        # from Ash Wednesday
+          next if $week eq 'Pasc5' && $dow > 3;         # the Rogations, the Vigil of the Ascension
+          next if $week eq 'Pasc6' && $dow != 6;        # the Vigil of Pentecost
+          # Occurrence once for each date, week and weekday: the feria it
+          # meets is the engine's own (a version's variant files, "Adv1-1o",
+          # "Quad3-5t", are its to choose), and so is whether it is commemorated.
+          my $mmdd = sprintf('%02d-%02d', $m, $d);
+          my $key = sprintf('%s|%d|%s|%d', $mmdd, $m == 2 ? $leap : 0, $week, $dow);
+          next if exists $sample{$key};
+          $sample{$key} = 1;
+          my $e = eval { ordo_day(sprintf('%02d-%02d-%04d', $m, $d, $y)) };
+          $asked++;
+          printf STDERR "\rferiae %d %d", $y, $asked if $opt{progress};
+          next unless $e && ($e->{file} // '') =~ m{^Sancti};
+          my ($c) = grep { ($_->{file} // '') =~ m{^Tempora} } @{$e->{comms}};
+          next unless $c;
+          my $f = $c->{file};
+          # The office the book prints for it: a week after Pentecost from
+          # August on takes its texts from the month's (officestring: the Ember
+          # days of September, "Tempora/Pent16-3", are "Tempora/093-3").
+          my $book = $f;
+          if ($f =~ m{^([^/]+/)(?:Pent|Epi)\d}) {
+            my $dir = $1;
+            our $monthday;
+            $monthday = '';
+            officestring('Latin', "$f.txt");
+            $book = $dir . $monthday if $monthday;
+          }
+          # Vespers: whether the feria is still commemorated there is the
+          # engine's, as its concurrence() (run by ordo_day) leaves this day's
+          # commemorations: not on a Rogation day, an Ember day of September,
+          # a Saturday whose Vespers are the Sunday's, and so on.
+          our @commemoentries;
+          my $at_vespers = grep { s/\.txt$//r eq $f } @commemoentries;
+          # The texts are then said as at this day's own Lauds and Vespers: the
+          # day's occurrence again (concurrence looked to the next day, and a
+          # Saturday's would take the Sunday's versicle).
+          day_occurrence(sprintf('%02d-%02d-%04d', $m, $d, $y));
+          my @hours = ('Laudes');
+          push @hours, 'Vespera' if $at_vespers && $c->{kind} !~ /Laudes tantum/i && feria_text($f, 3, $lang1);
+          push @hours, 'Matutinum' if $c->{kind} =~ /Matutin/i;
+          my $saint = $saints{$e->{file}} //= { ferias => {}, hours => {}, kind => $c->{kind} };
+          $saint->{ferias}{$book} = 1;
+          $saint->{hours}{$_} = 1 for @hours;
+          push @{$saint->{matins_dates}}, [sprintf('%02d-%02d-%04d', $m, $d, $y), $book]
+            unless $saint->{matins_seen}{$book}++;
+          # The feria's commemoration, as the engine says it on this day: once
+          # for each feria, and for each date of 17-23 December (whose O
+          # antiphons are the date's, not the feria's).
+          my $dc = ($m == 12 && $d >= 17 && $d <= 23) ? $mmdd : '';
+          for my $k (grep { $_ ne 'Matutinum' } @hours) {
+            if (my $done = $text_of{"$book|$dc|$k"}) {
+              $done->{dates}{$mmdd} = 1;
+              next;
+            }
+            my $ind = $k eq 'Laudes' ? 2 : 3;
+            my $l1 = feria_text($f, $ind, $lang1) or next;
+            my $l2 = $lang2 eq $lang1 ? '' : feria_text($f, $ind, $lang2);
+            my $t = $ferias{$book}{$k}{$l1} //= { l1 => $l1, l2 => $l2, dates => {} };
+            $t->{dates}{$mmdd} = 1;
+            $text_of{"$book|$dc|$k"} = $t;
+          }
+        }
+      }
+    }
+  }
+  # Matins, once for each feast and feria: the lesson the engine reads. Asked
+  # after the texts above, which precedence() would otherwise disturb.
+  for my $saint (values %saints) {
+    for my $w (@{$saint->{matins_dates}}) {
+      my ($date, $book) = @$w;
+      my $n = feria_lesson($date);
+      $asked++;
+      $saint->{lesson}{$book} = $n if $n;
+    }
+  }
+  print STDERR "\n" if $opt{progress};
+  # Each feria: its title, and each Hour's commemoration (more than one where
+  # the date changes it, each with the dates it is said on).
+  my %out;
+  for my $f (sort keys %ferias) {
+    my %e = (title => [ordo_title($lang1, $f), ordo_title($lang2, $f) || ordo_title($lang1, $f)]);
+    for my $k (keys %{$ferias{$f}}) {
+      $e{$k} = [map { { l1 => $_->{l1}, l2 => $_->{l2}, dates => [sort keys %{$_->{dates}}] } }
+                sort { scalar(keys %{$b->{dates}}) <=> scalar(keys %{$a->{dates}})
+                       || (sort keys %{$a->{dates}})[0] cmp (sort keys %{$b->{dates}})[0] }
+                values %{$ferias{$f}{$k}}];
+    }
+    $out{$f} = \%e;
+  }
+  # Each feast: the ferias it can meet, the Hours it commemorates them at, and
+  # the lesson of Matins that is the feria's, by feria (where one is).
+  my %saints_out = map { $_ => { ferias => [sort keys %{$saints{$_}{ferias}}],
+                                 hours => [sort keys %{$saints{$_}{hours}}], kind => $saints{$_}{kind},
+                                 lesson => $saints{$_}{lesson} || {} } }
+                   keys %saints;
+  push @offices, { key => 'feriae', file => '', title => ['', ''], asked => $asked,
+                   saints => \%saints_out, ferias => \%out };
 }
 for my $item (@items) {
   my $o = eval { $opt{part} eq 'missa' ? load_missa($item) : load_office($item) };

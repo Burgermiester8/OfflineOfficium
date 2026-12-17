@@ -898,6 +898,20 @@ RESPONSORIES_FULL = {"tempora": 1.25, "sancti": 1.03, "commune": 1.07}
 # 1,751 pages: 90 s, and 173 s mirrored) and the 1960 book (Letter, 10 pt,
 # 1,560 pages: 82 s and 208 s after the text was read).
 SECONDS_TO_READ, SECONDS_A_PAGE, SECONDS_A_PAGE_MIRRORED = 30, 0.04, 0.10
+# The commemorations of the ferias, read with either Proper (doferiae.py):
+# 2,000 days and more asked of the engine, the longest of its readings.
+# Measured in December 2026, four times each, the whole book with and without
+# them: 1960 7-20 s more, Monastic 1963 31-40 s. The Dominican's is counted
+# with the monastic books: in the run of all fifteen, four at once, its dump
+# took 70 s, theirs 58-81, 1960's 34.
+SECONDS_FERIAE = {"monastic": 35, "op": 35}
+
+
+def read_seconds(version, parts):
+    """The time to read a book's text from the engine, before it is set."""
+    if "tempora" in parts or "sancti" in parts:
+        return SECONDS_TO_READ + SECONDS_FERIAE.get(version_group(version), 10)
+    return SECONDS_TO_READ
 # One language against this estimate of two (one column, the width of the
 # page), and set in two columns against one; by paper, as a narrow page gains
 # more from one language and less from two columns. Measured on Monastic 1963
@@ -1811,7 +1825,7 @@ class BreviaryDialog(PdfDialog):
                 # Each volume's contents, as its share of the book.
                 each[k] = [v + blanks + front(v / book_pages) for v in vols]
             total = sum(sum(v) for v in each.values())
-            seconds = SECONDS_TO_READ + total * a_page + 5 * n * len(kinds)
+            seconds = read_seconds(self.version.get(), parts) + total * a_page + 5 * n * len(kinds)
             when = "under a minute" if seconds < 60 else (
                 "about a minute" if seconds < 90 else "about %d minutes" % round(seconds / 60))
             mb = "{:,}".format(max(1, int(round(total * (0.021 if lay.accessible else 0.007)))))
@@ -1829,7 +1843,7 @@ class BreviaryDialog(PdfDialog):
                                 "Two books, each holding its own hours of every part chosen above.")
         pages = {k: sum(by_part(k).values()) * factor + blanks + front() for k in kinds}
         total = sum(pages.values())
-        seconds = SECONDS_TO_READ + total * a_page
+        seconds = read_seconds(self.version.get(), parts) + total * a_page
         when = "under a minute" if seconds < 60 else (
             "about a minute" if seconds < 90 else "about %d minutes" % round(seconds / 60))
         mb = "{:,}".format(max(1, int(round(total * (0.021 if lay.accessible else 0.007)))))
