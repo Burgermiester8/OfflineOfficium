@@ -40,6 +40,7 @@ import dooffice
 import dopdf
 import doindex
 import dointro
+import doember
 import doferiae
 import doindulgences
 import doordo
@@ -1904,6 +1905,9 @@ def gather(parts, version, lang1, lang2, dumps, renders, alternatives=True, cust
     # The ferias' commemorations, in the Proper of the Season, and the notes
     # of the feasts that make them, in the Proper of the Saints.
     doferiae.apply(offices, dumps.get("feriae"), two, english1, dooffice.family(lang2) == "English")
+    # The Ember days: September's by their own name, and a list of the four
+    # at the head of the Proper of the Season.
+    doember.apply(offices, dumps.get("tempora"), two, english)
     if english1:  # the hours named in English too
         for o in offices:
             for h in o.hours:
