@@ -3,6 +3,26 @@
 What changed in each release, newest first. The README has the details and
 the measurements.
 
+## 2026.12.17
+
+**Fewer page turns in the Breviary Builder**
+
+- **Each Hour in the Psalter as it is said.** It opens with *Deus, in
+  adiutórium* alone; Prime, Terce, Sext and None have their hymn, Lauds
+  Psalm 66, Lauds and Vespers the Benedictus and Magnificat; the conclusion
+  on Sunday. No turning to the Ordinary.
+- **Terce, Sext and None through the week.** Where Tuesday's to Saturday's
+  are the same (the monastic books, the Roman before 1911), they are printed
+  once, after Monday, and each day gives their page.
+- **The commemorations of the ferias in one table**, at the end of the
+  Proper of the Season, by week and in full; each feast's note gives the
+  page of its week (and of 21 December's own row). It replaces the
+  commemorations printed with each feria.
+- **The Ember days.** September's are named as Ember days, and the Proper of
+  the Season opens with a list of the four, each with its page.
+
+The Monastic diurnal at 9 pt is 17 pages longer (759 to 776).
+
 ## 2026.12.16
 
 **New in the Breviary Builder**
