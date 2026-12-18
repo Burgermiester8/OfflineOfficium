@@ -289,9 +289,13 @@ Commit and push the code first: the release's tag names the commit it is
 built from (`build_exe.release_target`), which must be on GitHub, else it
 stops before packing; and `--release` warns about changes not yet committed.
 Until 2026-12-17 it named none, and GitHub tagged its default branch, `main`,
-whatever had been built: v2026.12.16 and v2026.12.17 were tagged on `main`'s
-`ac7cc08` (their "Source code" the older code), and were moved to their own
-commits, `871c156` and `fbc750a`, their releases and files kept.
+whatever had been built: every release from v2026.11.16 was tagged on
+`main`'s `ac7cc08` (their "Source code" the older code). Each was moved to
+the last commit before it was published, which has its entry in the
+changelog: v2026.11.16 `8c9ded5`, v2026.11.18 `35ab32c`, v2026.11.28
+`50c57c2`, v2026.12.16 `871c156`, v2026.12.17 `fbc750a`; their releases and
+files kept. The earlier tags were already their own (v2026.11.13 is
+`ac7cc08`, `main`'s head when it was made).
 
 In the app, under the four tiles, there is the version, *Check for updates…*,
 and *Check when the app starts*. That box is off until ticked; when ticked, the
